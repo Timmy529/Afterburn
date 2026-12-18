@@ -23,7 +23,9 @@ or leaves the seat. X restores stock paint. LB and RB change the Dogfight
 rules and View switches top/bottom or side-by-side. The match launches
 when both pilots are ready. Keyboard: WASD or arrows, Enter, Esc, R for
 paint, Q and E for rules and V for the screen. Seats stay assigned
-between matches. Either pilot can pause. If a controller disconnects, the
+between matches. The Deck's own controls keep their seat when another
+controller connects, even if Steam reorders its controllers.
+Either pilot can pause. If a controller disconnects, the
 match pauses. Press a button on another controller and resume.
 Both pilots share music and HUD colors. P1 uses the solo hangar paint.
 
@@ -41,14 +43,20 @@ of hull wins. Combat race ends at the exit or with the last jet flying.
 UPDATES
 Each time Afterburn starts, it checks GitHub for a newer release in the
 background. The game keeps loading while it checks. A verified update
-replaces Afterburn.html in the game folder, and your career and settings
-stay the same. When it is ready, the main menu shows UPDATE READY.
-Press Y, press U or click it to restart into the new version. Otherwise
-the update loads on your next launch. The version is in the lower right
-of the main menu. The last version is kept as Afterburn.previous.html.
-Create a file named .no-auto-update in the game folder to turn this off.
-The update log is ~/.local/share/Afterburn/update.log. To update by hand,
-run the launcher from Konsole with --update.
+replaces Afterburn.html and the launcher in the game folder, and your
+career and settings stay the same. When it is ready, the main menu shows
+UPDATE READY. Press Y, press U or click it to restart into the new
+version. Otherwise the update loads on your next launch. The version is
+in the lower right of the main menu. The last version is kept as
+Afterburn.previous.html.
+
+Settings > Developer lists every release. Choose Upgrade or Downgrade to
+install one, then Restart. An older release stays pinned and automatic
+updates pause until you choose Resume auto updates.
+Create a file named .no-auto-update in the game folder to turn automatic
+updates off. The log is ~/.local/share/Afterburn/update.log. From
+Konsole, run the launcher with --update, or with --install 39.0.0 to pin
+a version.
 
 ROTORS
 Climb over or dive below the flat blades. Thread the gaps between the
@@ -209,8 +217,9 @@ Follow the route over ridges and under crossings. The grid brightens near
 a boundary. The ceiling follows the terrain and gives you time to dive.
 Contact costs hull and speed. Keep steering as you slide clear of the hit.
 
-In pause, use the D-pad or left stick to move up and down the list.
+In menus, use the D-pad or left stick to move up and down the list.
 Use A to select and B to go back. Left and right adjust settings.
+The right stick scrolls long pages.
 
 CRT filter adds static scanlines, an RGB mask and shaded corners. It starts off.
 In Settings you can turn Impact flashes, Hit-stop and Screen shake on or off separately.

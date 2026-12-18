@@ -30,5 +30,18 @@ assert.equal(Pads.latest().index,1,'latest follows the last press')
 std.buttons[0].pressed=false;tick()
 assert.equal(Pads.byIndex(1).name,'Xbox Wireless Controller')
 assert.equal(Pads.byIndex(0).name,'Steam Input pad')
+// Two players who press A in the same frame stay separate when anything else
+// differs. A real Steam shadow matches its controller exactly.
+const sv={index:8,id:'Microsoft X-Box 360 pad 0 (STANDARD GAMEPAD Vendor: 28de Product: 11ff)',mapping:'standard',connected:true,buttons:btns(17),axes:[0,0,0,0]}
+devices=[xpad,std,deck,sv];tick()
+std.axes[0]=.8;tick()
+std.buttons[0].pressed=sv.buttons[0].pressed=true;tick()
+assert.equal(Pads.byIndex(8).shadow,null,'different stick positions: no link')
+std.buttons[0].pressed=sv.buttons[0].pressed=false;std.axes[0]=0;tick();t+=300
+std.buttons[2].pressed=sv.buttons[2].pressed=true;tick()
+assert.equal(Pads.byIndex(8).shadow,1,'identical input links the Steam pad to the controller')
+sv.buttons[2].pressed=false;tick();tick()
+for(let i=0;i<14;i++)tick()
+assert.equal(Pads.byIndex(8).shadow,null,'a shadow whose held buttons disagree is released')
 return 'pads passed'
 })()

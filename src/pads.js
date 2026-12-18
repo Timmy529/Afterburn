@@ -73,7 +73,12 @@ const Pads=(()=>{
    if(!p?.connected||p.buttons.length<10)continue
    let rec=seen.get(p.index)
    if(!rec||rec.id!==p.id){
-    rec={index:p.index,id:p.id,name:label(p.id),rest:{},b:[],prev:new Array(17).fill(false),axes:[0,0,0,0],lastActive:0,lastPress:0,mirror:null,primed:false}
+    const id=p.id.toLowerCase()
+    rec={index:p.index,id:p.id,name:label(p.id),rest:{},b:[],prev:new Array(17).fill(false),axes:[0,0,0,0],lastActive:0,lastPress:0,primed:false,
+     events:new Array(21).fill(-1e9),shadow:null,suspect:null,
+     // Steam Input's virtual pads. Older clients name them "X-Box 360 pad N".
+     virtual:(/28de/.test(id)&&/11ff/.test(id))||/x-?box 360 pad \d/.test(id),
+     deckRaw:/28de/.test(id)&&/1205/.test(id)}
     seen.set(p.index,rec)
    }
    const {b,axes,kind}=layout(p,rec)
@@ -82,15 +87,72 @@ const Pads=(()=>{
    rec.freshAny=rec.fresh.some(Boolean)
    // Activity means a new press or a stick crossing the halfway mark.
    // Devices with a stuck axis never take over the menus.
-   const crossed=rec.primed&&axes.some((v,i)=>Math.abs(v)>.5&&Math.abs(rec.axes[i])<=.5)
+   const crossed=axes.map((v,i)=>rec.primed&&Math.abs(v)>.5&&Math.abs(rec.axes[i])<=.5)
+   rec.fresh.forEach((v,i)=>{if(v)rec.events[i]=now})
+   crossed.forEach((v,i)=>{if(v)rec.events[17+i]=now})
+   rec.moved=crossed.some(Boolean)
    rec.b=b;rec.axes=axes;rec.kind=kind;rec.raw=p;rec.primed=true
    if(rec.freshAny)rec.lastPress=now
-   if(rec.freshAny||crossed)rec.lastActive=now
+   if(rec.freshAny||rec.moved)rec.lastActive=now
    next.push(rec)
   }
   for(const k of [...seen.keys()])if(!next.some(r=>r.index===k))seen.delete(k)
   list=next
+  link(now)
   return list
+ }
+ // A Steam virtual pad that reports the same press or stick move as a
+ // physical controller within 60 ms is that controller's shadow. Steam can
+ // reassign its virtual pads when a controller connects, so a shadow whose
+ // input stops matching is released again.
+ const WINDOW=60
+ const external=r=>!r.virtual&&!r.deckRaw
+ // Same buttons held and sticks close: what a shadow looks like. Two players
+ // who happen to press together still differ somewhere, so they do not link.
+ const same=(v,r)=>v.b.every((x,i)=>x===r.b[i])&&v.axes.every((x,i)=>Math.abs(x-r.axes[i])<.35)
+ function link(now){
+  for(const v of list){
+   if(!v.virtual)continue
+   let shadow=v.shadow!=null?list.find(r=>r.index===v.shadow):null
+   if(v.shadow!=null&&!shadow){v.shadow=null;v.apart=0}
+   for(const r of list){
+    if(!external(r)||r===shadow)continue
+    for(let i=0;i<21;i++){
+     const fresh=v.events[i]===now||r.events[i]===now
+     if(fresh&&Math.abs(v.events[i]-r.events[i])<WINDOW&&same(v,r)){v.shadow=r.index;v.suspect=null;v.apart=0;shadow=r;break}
+    }
+   }
+   if(!shadow)continue
+   // Release a shadow that acts alone or whose held buttons disagree.
+   if(!v.suspect)for(let i=0;i<21;i++)if(v.events[i]===now&&Math.abs(shadow.events[i]-now)>=WINDOW){v.suspect={i,at:now};break}
+   if(v.suspect&&now-v.suspect.at>WINDOW*1.5){
+    if(Math.abs(shadow.events[v.suspect.i]-v.suspect.at)>=WINDOW)v.shadow=null
+    v.suspect=null
+   }
+   if(v.b.every((x,i)=>x===shadow.b[i]))v.apart=0
+   else if(!v.apart)v.apart=now
+   else if(now-v.apart>150){v.shadow=null;v.apart=0}
+  }
+ }
+ const isShadow=r=>!!r&&r.virtual&&r.shadow!=null&&list.some(o=>o.index===r.shadow)
+ const deckMember=r=>!!r&&(r.deckRaw||(r.virtual&&!isShadow(r)))
+ // The Deck's built-in controls as one logical device: every Steam pad that
+ // shadows no physical controller. Without a physical controller to compare
+ // with, Steam pads cannot be told apart, so the seat keeps its own pad.
+ function deck(exclude=[],src=null){
+  let m=list.filter(r=>deckMember(r)&&!exclude.includes(r.index))
+  if(!m.length)return null
+  if(!list.some(external)){
+   const own=m.find(r=>r.index===src)||m.reduce((a,r)=>r.lastActive>(a?a.lastActive:-1)?r:a,null)
+   m=[own]
+  }
+  const b=new Array(17).fill(false),axes=[0,0,0,0]
+  for(const r of m){
+   r.b.forEach((v,i)=>{if(v)b[i]=true})
+   r.axes.forEach((v,i)=>{if(Math.abs(v)>Math.abs(axes[i]))axes[i]=v})
+  }
+  const lead=m.reduce((a,r)=>r.lastActive>a.lastActive?r:a,m[0])
+  return {b,axes,members:m,index:lead.index,raw:lead.raw,name:list.some(r=>r.deckRaw)?'Steam Deck controls':'Steam Input pad'}
  }
  const byIndex=i=>i==null?null:list.find(r=>r.index===i)||null
  function latest(exclude=[]){
@@ -98,5 +160,5 @@ const Pads=(()=>{
   for(const r of list)if(r.lastActive&&!exclude.includes(r.index)&&(!best||r.lastActive>best.lastActive))best=r
   return best
  }
- return {poll,byIndex,latest,label,get list(){return list}}
+ return {poll,byIndex,latest,label,deck,deckMember,isShadow,external,get list(){return list}}
 })()
