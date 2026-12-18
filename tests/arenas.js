@@ -28,8 +28,27 @@ for(const n of [2,3,4])for(let layout=0;layout<arenaNames.length;layout++){
  const hp=mp.players.map(p=>p.r.hp)
  for(let k=0;k<420&&!mp.outcome;k++)localTick(.011,mp.players.map(idle))
  mp.players.forEach((p,i)=>assert.equal(p.r.hp,hp[i],n+' pilots, layout '+layout+' launch is clean'))
+ // Supply pads: eight, mirrored, out in the open, and shared by every pilot.
+ const pads=g.arenaPads
+ assert.equal(pads.length,8,n+' pilots, layout '+layout+' has eight pads')
+ assert(mp.players.every(p=>p.g.arenaPads===pads))
+ for(const m of pads){
+  assert(pads.some(q=>q.supply===m.supply&&abs(q.p[0]+m.p[0])<.01&&abs(q.p[2]+m.p[2])<.01),'pads are mirrored')
+  assert(!g.solids.some(o=>abs(o.p[0]-m.p[0])<o.s[0]+60&&abs(o.p[2]-m.p[2])<o.s[2]+60),'pad is clear of cover')
+  assert(hypot(m.p[0],m.p[2])<1300)
+ }
  // Every pilot starts apart from every other.
  for(const p of mp.players)for(const q of mp.players)if(p!==q)assert(dist(p.g.approach,q.g.approach)>300)
+}
+// Raiding an arena pad repairs the bomber, and the pad recharges for everyone.
+{
+ openLocal(1,[0,3],false)
+ const [a,b]=mp.players,pad=a.g.arenaPads.find(m=>m.supply==='hull')
+ seat(b);run.hp=40;raidCache(G,pad)
+ assert(b.r.hp>40,'hull pad repairs');assert.equal(pad.ready,b.g.clock+ARENA_PAD_RECHARGE)
+ seat(a);run.hp=40;raidCache(G,pad);assert.equal(a.r.hp,40,'a recharging pad gives nothing')
+ assert(supplyPads(a.g).includes(pad))
+ hudOverride=null
 }
 // Windows tile the screen exactly, with P1 in the largest.
 for(const n of [1,2,3,4])for(const side of [false,true]){

@@ -49,6 +49,8 @@ function localStage(){
    Object.assign(g,{race:false,marks:[],caches:[],nav:p.proxy,exit:null,target:null,rivals:[],foes:[],solids:[],rotors:[],approach:origin,quota:1,progress:0,lapMeters:0,phase:'arena',base:run.base*T.pace,ceiling:420,timer:120})
    g.p=origin.slice();g.b=basis(f);g.v=g.base;g.vel=mul(g.b.f,g.v)
    arenaLayout(g,rng(seed),m.layout,n)
+   // Every pilot shares one set of supply pads.
+   g.arenaPads=p.id?m.players[0].g.arenaPads:arenaPads(g,rng(seed+7919))
   }else{
    g.approach=(g.approach||startP).slice();g.approach[0]+=(p.id-(n-1)/2)*(n>2?30:22)
   }
@@ -134,7 +136,7 @@ function localTick(dt,input){
   Object.assign(stick,controls.axis)
   g.mates=m.players.filter(q=>q!==p&&!q.down)
   if(m.arena){g.timer=m.time;if(!m.coop){const r=nearestRival(p);if(r)g.nav=r.proxy}}
-  camera();step(dt)
+  camera();step(dt);p.proxy.hp=p.r.hp
   if(m.arena&&p.mode==='count'){
    g.p=move(g.approach,g.b.f,-g.count*48)
    g.vel=mul(g.b.f,g.v)

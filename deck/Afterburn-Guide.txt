@@ -54,7 +54,12 @@ round. Arena rounds last up to two minutes, then the highest fraction of
 hull wins. Combat race ends at the
 exit or with the last jet flying. Arenas rotate each round between
 Canyon lanes, Skyway grid, Gate circuit and Spire forest. Walls, girders
-and spires block shots, missiles and locks, so use them as cover.
+and spires block shots, missiles and locks, so use them as cover. Each
+arena has eight supply pads (hull, ammo, fuel and gear). Bomb one to raid
+it; it recharges for everyone 30 seconds later. Click the selected rule
+again, or press L3 (I on the keyboard), to read what each rule does. The
+pilot who drafts an upgrade uses the same upgrade bay as a solo run, and
+only their controller works there.
 
 UPDATES
 Each time Afterburn starts, it checks GitHub for a newer release in the
@@ -193,6 +198,10 @@ Parry               L               LB
 Equipment           V               L3
 Next boss order     T               View
 Pause               Esc             Menu
+
+Quick turn loops up and over, rolls upright on the way down and levels
+out on the reverse heading at the same altitude. It recharges for 3
+seconds after it ends. Manual steer has no quick turn: loop yourself.
 
 Hold boost until the tank runs dry, or release to save fuel. A full stock
 F-14 tank lasts about 1.65 seconds before pickups and upgrades. Brake or

@@ -174,6 +174,8 @@ function readProfile(data){
  if(data.values.driftWeight==null)Object.assign(legacy,{grip:2.45,driftTurn:1.18})
  if(data.values.kickTime==null&&data.values.pushTime==null)Object.assign(legacy,{racePace:.8,raceTop:.72,seconds:data.values.racePace==null?112:410})
  if(data.values.driftHold==null)Object.assign(legacy,{drift:.73,slide:2.58,driftTurn:1.53})
+ // Profiles from before the watched quick turn keep its old stock timing.
+ if(data.values.pvp==null)Object.assign(legacy,{flipCD:1.5,turnTime:.85})
  for(let f of controls.values()){
   let v=data.values[f.id]
   setTune(f.id,v==null||v===legacy[f.id]?f.base:v)

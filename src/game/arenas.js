@@ -132,3 +132,25 @@ function arenaLayout(g,rnd,which,n=2){
  }
  g.arenaName=arenaNames[which]
 }
+
+// Pads that recharge after use: the boss's in a boss fight, otherwise a
+// Dogfight arena's. One set is shared by every pilot in the arena.
+const supplyPads=g=>g.boss&&!g.boss.dead?g.boss.supply:g.arenaPads||[]
+const ARENA_PAD_RECHARGE=30
+// Supply pads scattered around a Dogfight arena: hull, ammo, fuel and gear,
+// each with a twin mirrored through the centre. Bomb one to raid it. Pads
+// sit in the open, clear of cover and rotors, so a pilot can dive on them.
+function arenaPads(g,rnd){
+ const pads=[],kinds=['hull','ammo','fuel','gear'],turn=rnd()*TAU
+ const clear=(x,z)=>hypot(x,z)<1300&&!g.solids.some(o=>abs(o.p[0]-x)<o.s[0]+75&&abs(o.p[2]-z)<o.s[2]+75)&&
+  !g.rotors.some(r=>hypot(r.p[0]-x,r.p[2]-z)<r.r+110)&&!pads.some(m=>hypot(m.p[0]-x,m.p[2]-z)<260)
+ kinds.forEach((supply,k)=>{
+  for(let tries=0;tries<40;tries++){
+   const a=turn+k*TAU/8+(rnd()-.5)*.5,r=640+rnd()*520,x=sin(a)*r,z=cos(a)*r
+   if(!clear(x,z)||!clear(-x,-z))continue
+   for(const s of [1,-1])pads.push({kind:'BOMB',label:supply.toUpperCase(),supply,cache:true,p:[s*x,12,s*z],zone:T.zone*.9,radius:36,c:padColors[supply],ready:0})
+   break
+  }
+ })
+ return pads
+}

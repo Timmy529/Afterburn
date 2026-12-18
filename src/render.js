@@ -697,6 +697,7 @@ function render(){
   if(g.boss.gate)objective(g.boss.gate)
   if(!g.boss.dead)for(const m of g.boss.supply)if(g.clock>=m.ready)objective(m)
  }
+ if(g.arenaPads)for(const m of g.arenaPads)if(g.clock>=m.ready)objective(m)
  if(g.target)drawBattery(g)
  if(g.swarm)drawSwarm(g)
  if(g.radarShot)radarTrail(g)

@@ -63,6 +63,6 @@ function updateSight(g,e,dt){
 function bombSite(){
  const t=G.target
  if(t&&!t.done&&!t.pending&&abs(t.p[2]-G.p[2])<175&&abs(t.p[0]-G.p[0])<135&&G.p[1]>t.p[1]+8)return t
- if(G.boss&&!G.boss.dead)for(const pad of G.boss.supply)if(pad.cache&&!pad.pending&&G.clock>=pad.ready&&G.p[1]>pad.p[1]+9&&hypot(pad.p[0]-G.p[0],pad.p[2]-G.p[2])<pad.zone)return pad
+ for(const pad of supplyPads(G))if(pad.cache&&!pad.pending&&G.clock>=pad.ready&&G.p[1]>pad.p[1]+9&&hypot(pad.p[0]-G.p[0],pad.p[2]-G.p[2])<pad.zone)return pad
  return G.marks.find(m=>!m.done&&!m.pending&&!m.sealed&&m.kind==='BOMB'&&hypot(m.p[0]-G.p[0],m.p[2]-G.p[2])<(m.zone||T.zone)&&G.p[1]>(m.zone?m.p[1]+9:19))
 }

@@ -412,9 +412,9 @@ function placePads(g,sign){
 }
 function raidCache(g,m){
  if(m.done)return
- if(g.boss?.supply.includes(m)){
+ if(supplyPads(g).includes(m)){
   if(m.ready>g.clock)return
-  m.ready=g.clock+42
+  m.ready=g.clock+(g.arenaPads?ARENA_PAD_RECHARGE:42)
  }else m.done=true
  if(mp?.coop&&m.supply==='hull')revive(g,false)
  m.pending=false;g.log.raids=(g.log.raids||0)+1

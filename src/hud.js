@@ -103,7 +103,7 @@ function radar(x,y,r){
  for(let shot of g.bolts)if(!shot.kind&&!shot.chip){
   let [x,y]=at(shot.p,true);ring(x,y,4,red,2)
  }
- if(g.boss&&!g.boss.dead)for(const m of g.boss.supply){
+ for(const m of supplyPads(g)){
   let [x,y]=at(m.p,true),ready=m.ready<=g.clock,c=ready?hex(m.c):'#748399'
   ring(x,y,7,c,2);label(ready?m.label[0]:Math.ceil(m.ready-g.clock)+'',x,y,10,c,'center','Mono')
  }
@@ -703,6 +703,7 @@ function combatHUD(g,w,h){
   let right=binding('KeyG')
   label((!settings.fullHUD?(binding('KeyL'))+' PARRY '+(g.parryCD?g.parryCD.toFixed(1):'RDY')+'   ':'')+(binding('KeyF'))+' ROLL '+(g.rollCD?g.rollCD.toFixed(1):'RDY')+(settings.manualSteer?'':'    '+right+' TURN '+(g.turnCD?g.turnCD.toFixed(1):'RDY')),w*.5,h-22,16,white,'center','Mono')
  }
+ if(g.arenaPads&&!g.boss)padTags(g,g.arenaPads,w,h)
  if(g.boss){
   const b=g.boss,group=b.phase===1?b.nodes:b.phase===2?b.relays:b.ports
   const value=group.reduce((n,m)=>n+(m.done?0:m.max?m.hp/m.max:1),0)
@@ -710,15 +711,20 @@ function combatHUD(g,w,h){
   plate(x,81,width,37,dark,5)
   label(bossOrder(b)+(b.phase===1||b.phase===3?'   '+group.filter(e=>e.done).length+'/'+group.length:''),w/2,96,17,b.dead?lime:c,'center','Mono')
   bar(x+9,108,width-18,5,b.gate?b.shield/60:value/group.length,b.gate?ink():secondaryInk(),b.gate?12:group.length)
-  if(!b.dead)for(const m of b.supply){
-   const [px,py,z]=screen(view(m.p)),u=w/W
-   if(z<80||z>1150||px*u<60||px*u>w-60||py*u<156||py*u>h-65)continue
-   let wait=Math.ceil(m.ready-g.clock)
-   if(wait>0&&z>550)continue
-   const y=py*u-min(120,h*cam.f*m.radius/z*.88)
-   plate(px*u-43,y-11,86,22,dark,3)
-   label(wait>0?wait+'s':m.cache?m.supply==='hull'?'HP +'+padRepair():'BOMB GEAR':m.label,px*u,y,14,wait>0?'#97a6af':hex(m.c),'center','Mono')
-  }
+  if(!b.dead)padTags(g,b.supply,w,h)
  }
 }
 
+
+// A tag over each nearby supply pad: what it gives, or seconds to recharge.
+function padTags(g,pads,w,h){
+ for(const m of pads){
+  const [px,py,z]=screen(view(m.p)),u=w/W
+  if(z<80||z>1150||px*u<60||px*u>w-60||py*u<156||py*u>h-65)continue
+  let wait=Math.ceil(m.ready-g.clock)
+  if(wait>0&&z>550)continue
+  const y=py*u-min(120,h*cam.f*m.radius/z*.88)
+  plate(px*u-43,y-11,86,22,dark,3)
+  label(wait>0?wait+'s':m.cache?m.supply==='hull'?'HP +'+padRepair():'BOMB '+m.label:m.label,px*u,y,14,wait>0?'#97a6af':hex(m.c),'center','Mono')
+ }
+}
