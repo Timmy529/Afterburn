@@ -1,9 +1,9 @@
 (()=>{
 const idle=()=>({keys:[],pressed:[],axis:{x:0,y:0,rudder:0,throttle:0}})
 const panel=(name)=>sub=name,btn=()=>'',actions=()=>'',stats=()=>''
-let b=Array.from({length:17},()=>({value:0,pressed:false}))
-b[settings.binds[2][actionIndex('KeyK')]].pressed=true
-let a={buttons:b,axes:[.68,0,0,0]}
+let b=new Array(17).fill(false)
+b[settings.binds[2][actionIndex('KeyK')]]=true
+let a={b,axes:[.68,0,0,0]}
 let p={buttons:new Set()}
 assert(localControls(p,a).pressed.has('KeyK'))
 assert(!localControls(p,a).pressed.has('KeyK'))

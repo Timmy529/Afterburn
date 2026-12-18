@@ -172,7 +172,11 @@ function schoolResults(g){
  panel('graduate','Flight school   /   F-14','Course clear',stats(['Time',timeStr(g.clock)],['Gates',g.log.centers],['Parries',g.parries])+ '<p>'+ (g.target.done?'Site destroyed':'Site bypassed')+' · '+g.school.skips+' skipped · Practice scores do not affect your career.</p><p>In Endless run, choose an upgrade after each stage. SAM deadlines begin on stage 3. A boss guards every third exit.</p>'+actions(btn('Main menu','schoolHome',true),btn('Fly again','flySchool')),true,false)
 }
 function pausePanel(){
- if(mp){panel('pause',mp.coop?'Wingman':'Dogfight','Paused',actions(btn('Resume','back',true),btn('End match','lpLeave')),true);return}
+ if(mp){
+  Pads.poll()
+  const lost=mp.devices.map((i,k)=>i!=null&&!Pads.byIndex(i)?'P'+(k+1):'').filter(Boolean)
+  panel('pause',mp.coop?'Wingman':'Dogfight','Paused',(lost.length?'<p style="color:var(--hot)">'+lost.join(' and ')+' controller disconnected. Reconnect it, or press a button on another controller, then choose Resume.</p>':'')+actions(btn('Resume','back',true),btn('End match','lpLeave')),true);return
+ }
  if(G.school){
   panel('pause','Flight school   /   '+drills[G.school.i],'Paused','<p>Practice with the F-14. Damage stops at 1 hull. Career progress stays unchanged.</p>'+actions(btn('Resume','back',true),G.school.i<17?btn('Skip lesson','schoolSkip'):'',btn('Settings','options'),btn('Restart','flySchool'),btn('Main menu','schoolHome')),true)
   return
@@ -181,7 +185,7 @@ function pausePanel(){
  panel('pause','Stage '+pad(run.stage)+' / '+routeTitle(G),'Paused',stats(['Hull',run.hp+'/'+run.maxHp],['Score',scoreText(run.score)],['Track',G.key])+flightTimes(G)+'<p>'+(G.boss?(G.boss.dead?'Fly to the exit':'Destroy '+G.boss.name)+'<br>':G.phase==='attack'?'Bomb '+G.target.label+' and escape.<br>':'Reach the exit.<br>')+run.jet.name+' · '+itemName(0,run.primary)+' · '+itemName(1,run.secondary)+' ×'+run.rack+' · '+equipmentName()+' ×'+G.charges+' / '+run.capacity+' · Bomb '+(G.bombCD?Math.ceil(G.bombCD)+'s':'ready')+'</p><p>Flight music · '+Radio.tracks[trackFor(G)].name+' / '+Radio.tracks[trackFor(G)].bpm+' BPM</p>'+progressBlock()+(upgrades?'<p>'+upgrades+'</p>':'')+actions(btn('Resume','back',true),btn('Upgrades','inventory'),btn('Settings','options'),btn('Dev tuning','dev'),btn('End run','quit')),true)
 }
 function resume(){
- if(mp){mp.sized='';mp.players.forEach(p=>p.buttons=new Set(['KeyP']));const pads=padsNow();if(mp.devices.some((i,j)=>i!=null&&!pads.some(p=>p.index===i))&&pads.length>=mp.devices.filter(i=>i!=null).length)mp.devices=mp.devices[0]==null?[null,pads[0].index]:pads.slice(0,2).map(p=>p.index)}
+ if(mp){mp.sized='';mp.players.forEach(p=>p.buttons=new Set(['KeyP']));relinkSeats()}
  const track=trackFor(G)
  Radio.select(track,track===G.pausedTrack?G.pausedAt:0)
  Radio.preload(trackFor(forecast(run.stage)));$('flight').inert=false;sub='';$('overlay').hidden=true;mode=pausedFrom;clearKeys();resize();last=performance.now()}
@@ -210,8 +214,18 @@ function drawHangar(now,force=false){
  if(!force&&now-previewTime<32)return
  if(!spinDrag)previewAngle+=min(.05,(now-previewTime)/1000)*.43
  previewTime=now
- let el=$('preview'),c=el.getContext('2d')
- let i=inspected,skin=sub==='lobby'?livery(i,lobbyState.slot):flightSkin(i),a=previewAngle
+ if(sub==='lobby'){
+  for(const el of document.querySelectorAll('.lpView')){
+   const k=+el.dataset.seat,i=lobbyState.jets[k]
+   renderJet(el,i,livery(i,k),previewAngle+(k?PI*.55:0),now)
+  }
+  return
+ }
+ const el=$('preview')
+ if(el)renderJet(el,inspected,flightSkin(inspected),previewAngle,now)
+}
+function renderJet(el,i,skin,a,now){
+ let c=el.getContext('2d')
  // Reuse the game rasterizer with a small transparent back buffer.
  let old=[sw,sh,cam,palette,zbuf,rgba]
  sw=el.width;sh=el.height;cam={f:1.51,cy:.515};palette=worlds[0]
@@ -671,6 +685,7 @@ $('panel').oninput=e=>{
  Radio.level(settings.music,settings.fx);save()
 }
 function keydown(e){
+ if(sub==='lobby'&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&lobbyKey(e))return
  if(sub==='capture'){
   e.preventDefault()
   if(e.repeat)return
@@ -749,6 +764,7 @@ function animate(now){
  padPoll(now)
  if(mode==='home'&&!sub)flyBy(now)
  if(['hangar','draft','lobby'].includes(sub))drawHangar(now)
+ if(sub==='lobby')lobbyTick(now)
  if(mode==='draft'&&now-lastDraft>42){lastDraft=now;G.clock+=.044;render()}
  let dt=clamp((now-last)/1000,0,.1);last=now
  if(['count','play','clear','down'].includes(mode)){
@@ -777,44 +793,211 @@ $('unlock').onclick=()=>Radio.init()
 setInterval(()=>{$('unlock').hidden=!Radio.blocked},500)
 
 
-const lobbyState={rule:0,vertical:false,jets:[settings.jet,0],slot:0}
+// Local 2P lobby. Each pilot joins with their own device and drives their own
+// card: a controller with A, the keyboard with Enter. Seats remember devices
+// between matches. dev: null = open seat, -1 = keyboard, n = gamepad index.
+const lobbyState={rule:0,vertical:false,jets:[settings.jet,0],seats:[0,1].map(()=>({dev:null,row:0,ready:false})),launchAt:0}
+const KB=-1
+const seatTint=['#54edff','#ffb875'],paintNames=['Body','Stripe','Panels']
+const ruleNotes=['Share targets and the clock. Bomb a red repair pad to revive a wingman. Pick individual upgrades after each stage.','First to five knockouts. Full resupply between duels.','Best of five. One life per round.','First to five wins. Both pilots draft an upgrade each round.','First across the exit or last jet flying wins. Weapons live.']
+const glyph=t=>'<kbd class="glyph">'+t+'</kbd>'
 function paintRows(i,slot){
  const kit=paintFor(i,slot)||[5,1,8]
  return '<div class="eyebrow" style="margin-top:12px">Custom paint  /  Independent of HUD</div>'+['Body','Stripe','Panels'].map((label,row)=>
  '<div class="option"><strong>'+label+'</strong><div class="toggles" style="flex-wrap:wrap">'+chips.map(([name,c],n)=>'<button class="switch '+(paintFor(i,slot)&&kit[row]===n?'on':'')+'" aria-label="'+label+' '+name+'" title="'+name+'" data-act="lpColor'+slot+row+n+'" style="padding:6px;flex:0 0 auto"><span style="display:block;width:21px;height:17px;background:'+hex(c)+';border:1px solid #ffffff5a"></span></button>').join('')+'</div></div>').join('')
 }
-function padsNow(){return Array.from(navigator.getGamepads?.()||[]).filter(v=>v?.connected&&v.buttons.length>=10)}
 function localMenu(rule){
- lobbyState.rule=rule;lobbyState.slot=0
- if(!rule)lobbyState.jets=lobbyState.jets.map((j,i)=>available(j)?j:i?0:settings.jet)
+ const s=lobbyState
+ s.rule=rule;s.launchAt=0
+ Pads.poll()
+ for(const seat of s.seats){
+  seat.ready=false;seat.row=0
+  if(seat.dev!=null&&seat.dev!==KB&&!Pads.byIndex(seat.dev))seat.dev=null
+ }
+ if(!rule)s.jets=s.jets.map((j,i)=>available(j)?j:i?0:settings.jet)
+ // The controller that opened the lobby takes the first seat.
+ const opener=padActive&&typeof padSlot!=='undefined'?Pads.byIndex(padSlot):null
+ if(opener&&s.seats.every(x=>x.dev==null))s.seats[0]={dev:opener.index,row:0,ready:false}
  lobby()
 }
+const jetChoices=()=>fleet.filter(n=>lobbyState.rule||available(n))
+function cycleJet(k,d){
+ const list=jetChoices(),s=lobbyState,at=max(0,list.indexOf(s.jets[k]))
+ s.jets[k]=list[(at+d+list.length)%list.length]
+}
+function cyclePaint(k,row,d){
+ const i=lobbyState.jets[k],paint=k?settings.wingPaint:settings.paint
+ if(!paint[i])paint[i]=[5,1,8]
+ paint[i][row]=(paint[i][row]+d+chips.length)%chips.length
+ save()
+}
+function stockPaint(k){delete (k?settings.wingPaint:settings.paint)[lobbyState.jets[k]];save()}
+function seatDevice(seat){
+ if(seat.dev===KB)return '⌨ Keyboard'
+ return '◉ '+(Pads.byIndex(seat.dev)?.name||'Controller')
+}
+function seatCard(k){
+ const s=lobbyState,seat=s.seats[k],i=s.jets[k],j=presets[i],skin=livery(i,k),kit=paintFor(i,k)
+ const joined=seat.dev!=null,locked=!s.rule&&!available(i),cur=n=>joined&&!seat.ready&&seat.row===n?' cur':''
+ const nudge=(act,label,body)=>'<button class="nudge" data-act="'+act+'0" aria-label="Previous '+label+'">‹</button>'+body+'<button class="nudge" data-act="'+act+'1" aria-label="Next '+label+'">›</button>'
+ const swatch=row=>{
+  const c=[skin[2],skin[1],skin[3]][row]
+  return '<b><i style="background:'+hex(c)+'"></i>'+(kit?chips[kit[row]][0]:'Stock')+'</b>'
+ }
+ const bars=[['Speed',j.boost/277],['Handling',j.handling/100],['Hull',j.hp/135],['Firepower',j.power/1.24]]
+ const foot=!joined?
+  '<div class="join"><strong>Press '+glyph('A')+' to join</strong><small>Keyboard: Enter</small><button class="btn" data-act="lpJoin'+k+'">Join with keyboard</button></div>':
+  seat.ready?'<button class="ready on" data-act="lpReady'+k+'">Ready ✓</button>':
+  '<button class="ready" data-act="lpReady'+k+'">'+(padActive||seat.dev!==KB?glyph('A'):glyph('Enter'))+' Ready</button>'
+ return '<section class="seat'+(joined?' joined':'')+(seat.ready?' isready':'')+'" style="--seat:'+seatTint[k]+'">'+
+  '<header><b class="tagP">P'+(k+1)+'</b><span class="dev">'+(joined?seatDevice(seat):'Open seat')+'</span>'+(joined?'<button class="drop" data-act="lpDrop'+k+'" aria-label="Leave seat P'+(k+1)+'">Leave</button>':'')+'</header>'+
+  '<div class="stage"><canvas class="lpView" data-seat="'+k+'" width="366" height="192" aria-label="P'+(k+1)+' aircraft"></canvas>'+
+  '<small>'+j.name+' // '+j.id+'</small>'+(locked?'<em>Locked</em>':'')+'</div>'+
+  '<div class="lrow jetrow'+cur(0)+'">'+nudge('lpCycJ'+k,'jet','<b>'+j.name+' <small>'+j.weapon+'</small></b>')+'</div>'+
+  '<p class="kit">'+mains[stockKits[i][0]][1]+' / '+subs[stockKits[i][1]][1]+' ×'+j.rack+' / '+gear[stockKits[i][2]][1]+'</p>'+
+  '<div class="bars">'+bars.map(([n,f])=>'<div><span>'+n+'</span><i><u style="width:'+round(clamp(f,0,1)*100)+'%"></u></i></div>').join('')+'</div>'+
+  paintNames.map((n,row)=>'<div class="lrow'+cur(row+1)+'"><span>'+n+'</span>'+nudge('lpCycP'+k+row,n,swatch(row))+'</div>').join('')+
+  '<div class="lrow readyrow'+cur(4)+'">'+foot+'</div>'+
+ '</section>'
+}
+function lobbyStatus(note){
+ const s=lobbyState,seats=s.seats,open=seats.findIndex(x=>x.dev==null)
+ if(note)return '<span class="warn">'+note+'</span>'
+ if(s.launchAt)return '<span class="go">All pilots ready  /  Launching</span><i class="fuse"></i>'
+ if(seats.every(x=>x.dev==null))return 'Each pilot presses '+glyph('A')+' on their controller, or Enter on the keyboard.'
+ if(open>=0)return 'Waiting for P'+(open+1)+'  /  Press '+glyph('A')+' on a second controller or Enter on the keyboard.'
+ const waiting=seats.map((x,k)=>x.ready?'':'P'+(k+1)).filter(Boolean)
+ return seats.some(x=>x.ready)?waiting.join(' and ')+' still choosing.':'Pick a jet and paint, then ready up.'
+}
 function lobby(note=''){
- const s=lobbyState,id=s.slot,i=s.jets[id],n=padsNow().length
- const row=(list,key,value)=>'<div class="toggles" style="flex-wrap:wrap">'+list.map((text,j)=>'<button class="switch '+(value===j?'on':'')+'" data-act="lp'+key+j+'">'+text+'</button>').join('')+'</div>'
- inspected=i;spinDrag=false
+ const s=lobbyState
+ inspected=s.jets[0];spinDrag=false
+ const row=(list,key,value)=>'<div class="toggles">'+list.map((text,j)=>'<button class="switch '+(value===j?'on':'')+'" data-act="lp'+key+j+'">'+text+'</button>').join('')+'</div>'
  panel('lobby',s.rule?'Local 2P  /  Competitive':'Local 2P  /  Co-op campaign',s.rule?'Dogfight':'Wingman',
- (s.rule?row(['First to five',...rules.slice(2)],'Rule',s.rule-1):'')+'<p>'+['Share targets and the clock. Bomb a red repair pad to revive a wingman. Pick individual upgrades after each stage.','First to five knockouts. Full resupply between duels.','Best of five. One life per round.','First to five wins. Both pilots draft an upgrade each round.','First across the exit or last jet flying wins. Weapons live.'][s.rule]+'</p>'+
- row(['Top / bottom','Side by side'],'Split',+s.vertical)+
- '<div class="option"><strong>Paint & jet</strong>'+row(s.jets.map((n,j)=>'P'+(j+1)+' · '+presets[n].name),'Seat',id)+'</div>'+
- row(presets.map((j,n)=>j.name+(s.rule===0&&!available(n)?' 🔒':'')),'Jet',i)+
- '<canvas id="preview" aria-label="Selected aircraft" width="366" height="192" style="height:108px;max-width:100%;width:auto;position:relative;display:block;margin:auto"></canvas><p>'+presets[i].id+' · '+mains[stockKits[i][0]][1]+' / '+subs[stockKits[i][1]][1]+' / '+gear[stockKits[i][2]][1]+'</p>'+
- '<p style="color:var(--hot)">'+(note|| (n>=2?'P1 • Pad 1　 P2 • Pad 2':'P1 • Keyboard　 P2 • Controller   /   Press a controller button to connect.'))+'</p>'+
- actions(btn('Launch','lpGo',true),btn('Back','back'))+paintRows(i,id)+actions(btn('Reset paint','lpReset')))
+ '<div class="lobby">'+
+ '<div class="lobbyTop">'+(s.rule?'<div class="opt"><span>'+glyph('LB')+glyph('RB')+' Rules</span>'+row(['First to five',...rules.slice(2)],'Rule',s.rule-1)+'</div>':'')+
+ '<div class="opt"><span>'+glyph('View')+' Screen</span>'+row(['Top / bottom','Side by side'],'Split',+s.vertical)+'</div>'+
+ '<p>'+ruleNotes[s.rule]+'</p></div>'+
+ '<div class="seats">'+seatCard(0)+'<div class="versus">'+(s.rule?'VS':'+')+'</div>'+seatCard(1)+'</div>'+
+ '<div class="lobbyBar"><div class="status">'+lobbyStatus(note)+'</div>'+btn('Launch','lpGo',true)+btn('Back','back')+'</div>'+
+ '<div class="lobbyHints"><span>'+glyph('↕')+' Row</span><span>'+glyph('↔')+' Change</span><span>'+glyph('A')+' Join / Ready</span><span>'+glyph('B')+' Unready / Leave</span><span>'+glyph('X')+' Stock paint</span>'+
+ '<span class="kb">Keyboard '+glyph('WASD')+glyph('Enter')+glyph('Esc')+glyph('R')+' paint'+(s.rule?' '+glyph('Q')+glyph('E')+' rules':'')+' '+glyph('V')+' screen</span></div>'+
+ '</div>')
+ if(document.activeElement?.blur&&document.activeElement!==document.body)document.activeElement.blur()
  drawHangar(performance.now(),true)
+}
+// One event from one device: step is ±1 rows or ±2 values.
+function lobbyInput(dev,c,r){
+ const s=lobbyState,k=s.seats.findIndex(x=>x.dev===dev)
+ if(k<0){
+  if(c.a){
+   // The same press arriving on two devices is one pilot on a mirrored pad.
+   const near=o=>o!==r&&o.lastPress&&Math.abs(o.lastPress-r.lastPress)<60
+   const twin=r&&Pads.list.find(o=>near(o)&&s.seats.some(x=>x.dev===o.index))
+   if(twin){r.mirror=twin.index;return}
+   const open=s.seats.findIndex(x=>x.dev==null)
+   if(open<0){lobby('Both seats are taken. A pilot can press B to leave.');return}
+   s.seats[open]={dev,row:0,ready:false}
+   if(r)for(const o of Pads.list)if(near(o)&&!s.seats.some(x=>x.dev===o.index))o.mirror=r.index
+   sfx('select');lobby()
+  }else if(c.b)back()
+  return
+ }
+ const seat=s.seats[k]
+ if(c.b){
+  s.launchAt=0
+  if(seat.ready)seat.ready=false
+  else s.seats[k]={dev:null,row:0,ready:false}
+  sfx('tick');lobby();return
+ }
+ if((c.lb||c.rb)&&s.rule){
+  s.rule=(s.rule-1+(c.rb?1:3))%4+1;s.launchAt=0;s.seats.forEach(x=>x.ready=false)
+  sfx('tick');lobby();return
+ }
+ if(c.view){s.vertical=!s.vertical;sfx('tick');lobby();return}
+ if(seat.ready)return
+ if(c.x){stockPaint(k);sfx('tick');lobby();return}
+ if(c.step){
+  if(abs(c.step)===1)seat.row=(seat.row+c.step+5)%5
+  else if(seat.row===0)cycleJet(k,Math.sign(c.step))
+  else if(seat.row<4)cyclePaint(k,seat.row-1,Math.sign(c.step))
+  sfx('tick');lobby();return
+ }
+ if(c.a)readySeat(k)
+}
+function readySeat(k){
+ const s=lobbyState
+ if(!s.rule&&!available(s.jets[k])){lobby('That jet is locked. Wingman uses unlocked jets.');return}
+ s.seats[k].ready=true;sfx('select')
+ if(s.seats.every(x=>x.ready&&x.dev!=null))s.launchAt=performance.now()+1100
+ lobby()
+}
+const lobbyNav=new Map()
+function padStep(r,now){
+ const b=r.b,[x,y]=r.axes
+ let dir=b[12]?-1:b[13]?1:b[14]?-2:b[15]?2:0
+ if(!dir&&max(abs(x),abs(y))>=.55)dir=abs(y)>=abs(x)?Math.sign(y):2*Math.sign(x)
+ const nav=lobbyNav.get(r.index)||{dir:0,at:0}
+ let step=0
+ if(dir&&(dir!==nav.dir||now>=nav.at)){step=dir;nav.at=now+(dir===nav.dir?150:380)}
+ nav.dir=dir;lobbyNav.set(r.index,nav)
+ return step
+}
+function lobbyPoll(now){
+ for(const r of Pads.list){
+  const step=padStep(r,now)
+  if(r.mirror!=null){
+   const twin=Pads.byIndex(r.mirror)
+   if(twin&&(!r.freshAny||Math.abs(twin.lastPress-r.lastPress)<60))continue
+   r.mirror=null
+  }
+  if(!r.freshAny&&!step)continue
+  const f=r.fresh
+  lobbyInput(r.index,{step,a:f[0]||f[9],b:f[1],x:f[2],lb:f[4],rb:f[5],view:f[8]},r)
+  if(sub!=='lobby')return
+ }
+}
+function lobbyKey(e){
+ const k=e.code,steps={ArrowUp:-1,KeyW:-1,ArrowDown:1,KeyS:1,ArrowLeft:-2,KeyA:-2,ArrowRight:2,KeyD:2}
+ const c={step:steps[k]||0,a:k==='Enter'||k==='Space',b:k==='Escape'||k==='Backspace',x:k==='KeyR',lb:k==='KeyQ',rb:k==='KeyE',view:k==='KeyV'}
+ if(!Object.values(c).some(Boolean))return false
+ e.preventDefault()
+ if(e.repeat&&!c.step)return true
+ Radio.init();heard=true
+ lobbyInput(KB,c,null)
+ return true
+}
+function lobbyTick(now){
+ if(lobbyState.launchAt&&now>=lobbyState.launchAt){lobbyState.launchAt=0;startMatch()}
 }
 function closeLocal(){
  mp.canvas?.remove();mp=null;controllerKeys.clear();clearKeys();resize();setTouch()
 }
 function startMatch(){
- const s=lobbyState,pads=padsNow()
- if(!pads.length)return lobby('Connect a controller and press a button, then launch.')
+ const s=lobbyState
+ Pads.poll()
+ for(const seat of s.seats)if(seat.dev!=null&&seat.dev!==KB&&!Pads.byIndex(seat.dev))Object.assign(seat,{dev:null,ready:false})
+ s.launchAt=0
+ if(s.seats.some(x=>x.dev==null))return lobby('Both pilots must join first. Press A on a controller or Enter on the keyboard.')
  if(!s.rule&&s.jets.some(i=>!available(i)))return lobby('Select unlocked jets for Wingman. Dogfight includes every jet.')
- openLocal(s.rule,s.jets,s.vertical,pads.length>1?pads.slice(0,2).map(p=>p.index):[null,pads[0].index])
+ s.seats.forEach(x=>x.ready=false)
+ openLocal(s.rule,s.jets,s.vertical,s.seats.map(x=>x.dev===KB?null:x.dev))
  const c=mp.canvas=document.createElement('canvas')
  c.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none'
  $('flight').appendChild(c);mp.ctx=c.getContext('2d')
  last=performance.now()
+}
+// After a pause, hand a disconnected seat to the controller pressed most
+// recently, or to the keyboard when the other seat is not using it.
+function relinkSeats(){
+ Pads.poll()
+ const d=mp.devices
+ for(let k=0;k<2;k++){
+  if(d[k]==null||Pads.byIndex(d[k]))continue
+  const spare=Pads.latest(d.filter(i=>i!=null))
+  d[k]=spare?spare.index:d.includes(null)?d[k]:null
+  lobbyState.seats[k].dev=d[k]==null?KB:d[k]
+ }
 }
 function localScore(){
  const m=mp,o=m.outcome,w=o.winner
@@ -832,7 +1015,7 @@ function localDraft(){
  panel('localPick',rules[m.rule]+' / '+p.r.jet.name,'P'+(p.id+1)+' upgrade',m.choices.map((u,i)=>'<p>'+btn(u[0],'lpPick'+i)+' '+u[2]+'</p>').join('')+actions(btn('Skip','lpPick9')),true,false)
 }
 function localAction(id){
- const s=lobbyState,n=+id.slice(-1),i=s.jets[s.slot],scroll=$('overlay').scrollTop
+ const s=lobbyState,n=+id.slice(-1),scroll=$('overlay').scrollTop
  if(id==='lpGo'){startMatch();return}
  if(id==='lpLeave'){mainMenu();lobby();return}
  if(id==='lpNext'){
@@ -848,19 +1031,27 @@ function localAction(id){
   if(++mp.pick<2)localDraft();else localStage()
   return
  }
- if(id.startsWith('lpRule'))s.rule=n+1
+ if(id.startsWith('lpRule')){s.rule=n+1;s.launchAt=0;s.seats.forEach(x=>x.ready=false)}
  if(id.startsWith('lpSplit'))s.vertical=!!n
- if(id.startsWith('lpSeat'))s.slot=n
- if(id.startsWith('lpJet'))s.jets[s.slot]=n
- if(id==='lpReset'){delete (s.slot?settings.wingPaint:settings.paint)[i];save()}
+ let m
+ if((m=id.match(/^lp(CycJ|CycP|Ready|Join|Drop)(\d)/))){
+  const k=+m[2],seat=s.seats[k]
+  s.launchAt=0
+  if(m[1]==='Join'&&!s.seats.some(x=>x.dev===KB)){if(seat.dev==null)s.seats[k]={dev:KB,row:0,ready:false}}
+  else if(m[1]==='Drop')s.seats[k]={dev:null,row:0,ready:false}
+  else if(m[1]==='Ready'){if(seat.ready)seat.ready=false;else if(seat.dev!=null){readySeat(k);return}}
+  else if(m[1]==='CycJ'){seat.ready=false;seat.row=0;cycleJet(k,n?1:-1)}
+  else if(m[1]==='CycP'){const row=+id.at(-2);seat.ready=false;seat.row=row+1;cyclePaint(k,row,n?1:-1)}
+ }
  if(id.startsWith('lpColor')){
-  const slot=+id.at(-3),row=+id.at(-2),jet=sub==='hangar'?inspected:i
+  const slot=+id.at(-3),row=+id.at(-2),jet=inspected
   const paint=slot?settings.wingPaint:settings.paint
   paint[jet]??=[5,1,8];paint[jet][row]=n;save()
  }
- if(sub==='hangar')hangar(inspected);else lobby()
- $('overlay').scrollTop=scroll
- if(!padActive)$('panel').querySelector('[data-act="'+id+'"]')?.focus({preventScroll:true})
+ if(sub==='hangar'){
+  hangar(inspected);$('overlay').scrollTop=scroll
+  if(!padActive)$('panel').querySelector('[data-act="'+id+'"]')?.focus({preventScroll:true})
+ }else{lobby();$('overlay').scrollTop=scroll}
 }
 function localControls(p,device){
  let down=new Set(),edge=new Set(),axis={x:0,y:0,rudder:0,throttle:0}
@@ -870,8 +1061,7 @@ function localControls(p,device){
   const [x,y,r,t]=settings.axes.map(a=>dead(device.axes[abs(a)-1]||0)*Math.sign(a))
   axis={x,y:-y,rudder:abs(r)>abs(t)?r:0,throttle:abs(t)>abs(r)?-t:0}
   settings.binds[2].forEach((b,i)=>{
-   const v=device.buttons[b]
-   if(b!=null&&v&&(v.pressed||v.value>.35)){
+   if(b!=null&&device.b[b]){
     const k=flightActions[i][0];down.add(k);if(!p.buttons.has(k))edge.add(k)
    }
   })
@@ -916,8 +1106,9 @@ function localView(){
  seat(m.players[m.players[0].down?1:0])
 }
 function localFrame(now){
- const m=mp,pads=padsNow()
- const devices=m.devices.map(i=>i==null?null:pads.find(p=>p.index===i))
+ const m=mp
+ Pads.poll(now)
+ const devices=m.devices.map(i=>i==null?null:Pads.byIndex(i)||undefined)
  if(devices.includes(undefined)){pause();return}
  const controls=m.players.map(p=>localControls(p,devices[p.id]))
  if(controls.some(c=>c.pressed.has('KeyP'))){pause();return}
@@ -930,10 +1121,15 @@ function localFrame(now){
  keys.clear();for(let k of physical)keys.add(k);pressed.clear()
  for(const p of m.players){
   if(p.g.hurt>.08&&!p.buzz){
-   devices[p.id]?.vibrationActuator?.playEffect?.('dual-rumble',{duration:100,strongMagnitude:.48,weakMagnitude:.3})?.catch?.(()=>{})
+   devices[p.id]?.raw?.vibrationActuator?.playEffect?.('dual-rumble',{duration:100,strongMagnitude:.48,weakMagnitude:.3})?.catch?.(()=>{})
   }
   p.buzz=p.g.hurt>.08
  }
  if(m.outcome){localScore();return}
  Radio.thrust(G.v/G.base,G.burn,G.danger,.6);localView()
 }
+window.addEventListener?.('gamepaddisconnected',e=>{
+ if(sub!=='lobby')return
+ const seat=lobbyState.seats.find(x=>x.dev===e.gamepad.index)
+ if(seat){Object.assign(seat,{dev:null,ready:false,row:0});lobbyState.launchAt=0;lobby('A controller disconnected. Press A to rejoin.')}
+})

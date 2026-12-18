@@ -2,6 +2,12 @@
 
 Versions 1–38, newest first. These summaries were reconstructed from saved builds and their source changes. Each entry describes that release, including features later changed or removed. Commit dates follow the source history.
 
+## v39 · Controller layer and 2P lobby
+
+2026-12-18 · unreleased
+
+Read every gamepad through one layer that maps it to the standard layout. Steam Input's virtual pad in raw Linux order has its triggers, D-pad, Start and right stick in the right places. Menus and solo flight follow the controller used last instead of the first one listed, so silent devices such as the Deck's raw controls no longer capture input. Rebuilt the Wingman and Dogfight lobby around two pilot cards. Each pilot joins with A or Enter, picks a jet and paint on their own controller and readies up. A press that arrives on a physical pad and its Steam mirror at once counts as one pilot. A disconnected controller can be replaced from the pause menu.
+
 ## v38 · F-22 cover artwork
 
 2026-12-17 · `3edd55a8`
