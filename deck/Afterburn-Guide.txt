@@ -20,14 +20,19 @@ controller, or Enter on the keyboard. The controller that opened the
 lobby takes P1. Each pilot then drives their own card. Up and down pick a
 row, left and right change the jet or paint, A readies up and B unreadies
 or leaves the seat. X restores stock paint. LB and RB change the Dogfight
-rules and View switches top/bottom or side-by-side. The match launches
-when both pilots are ready. Keyboard: WASD or arrows, Enter, Esc, R for
-paint, Q and E for rules and V for the screen. Seats stay assigned
+rules and View switches top/bottom or side-by-side. Y flips your card
+between the 3D model and a spec sheet with your full armament. The HUD
+row picks your own HUD color: left and right change it, A opens all three
+color choices. The Controls row opens your own controller layout. The
+match launches when both pilots are ready. Keyboard: WASD or arrows,
+Enter, Esc, R for paint, Q and E for rules, Z and C for Comeback rounds,
+F for stats and V for the screen. Seats stay assigned
 between matches. The Deck's own controls keep their seat when another
 controller connects, even if Steam reorders its controllers.
 Either pilot can pause. If a controller disconnects, the
 match pauses. Press a button on another controller and resume.
-Both pilots share music and HUD colors. P1 uses the solo hangar paint.
+Both pilots share the music. P1 uses the solo hangar paint and the solo
+controller layout. P2's layout follows P1 until you change it.
 
 Wingman uses unlocked fighters and shares targets, repair pads and time.
 One pilot reaching the exit clears a stage. Bomb a red repair pad to bring
@@ -37,8 +42,12 @@ Local matches do not change career points.
 
 Dogfight unlocks all aircraft. Dogfight and Arms race are first to five.
 Arms race gives both pilots a draft between rounds. Elimination is best
-of five. Arena rounds last up to two minutes, then the higher fraction
-of hull wins. Combat race ends at the exit or with the last jet flying.
+of five. Comeback is best of 3, 5 or 7 (LT and RT), and only the pilot
+who lost the round drafts an upgrade. Arena rounds last up to two
+minutes, then the higher fraction of hull wins. Combat race ends at the
+exit or with the last jet flying. Arenas rotate each round between
+Canyon lanes, Skyway grid, Gate circuit and Spire forest. Walls, girders
+and spires block shots, missiles and locks, so use them as cover.
 
 UPDATES
 Each time Afterburn starts, it checks GitHub for a newer release in the

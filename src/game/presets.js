@@ -116,10 +116,15 @@ const presets=[
 ].map(([name,id,weapon,hp,fuel,speed,boost,handling,agility,rack,power,desc],i)=>({i,name,id,weapon,hp,fuel,speed,boost,handling,agility,rack,power,desc}))
 // Name, primary, secondary, menu shadow
 const themes=[['Red',0xff6678,0xff475f,0xb50b3b],['Blue',0x32f5ff,0x409aff,0x246aff],['Green',0x76fa9a,0x51ed83,0x0aba76],['Purple',0xd79cff,0xcb85ff,0x6638ff],['Orange',0xffac57,0xff9635,0xec4814],['Gray',0xc6cfdb,0xb0b9c7,0x616c80]]
-const monoPalette=()=>settings.theme===settings.accent
-const classicPlume=()=>settings.theme===3&&settings.accent===4
-const accentColor=()=>themes[settings.accent][2]
-const paletteShine=()=>settings.highlight?0x000000:0xffffff
+// Local 2P draws each half of the screen in that pilot's own HUD palette:
+// [primary, secondary, highlight], the same three choices as Settings.
+let hudOverride=null
+const uiTheme=()=>hudOverride?hudOverride[0]:settings.theme,uiAccent=()=>hudOverride?hudOverride[1]:settings.accent
+const uiHighlight=()=>hudOverride?hudOverride[2]:settings.highlight
+const monoPalette=()=>uiTheme()===uiAccent()
+const classicPlume=()=>uiTheme()===3&&uiAccent()===4
+const accentColor=()=>themes[uiAccent()][2]
+const paletteShine=()=>uiHighlight()?0x000000:0xffffff
 const skins=[['Frost',0x00d4ff,0xf0f5ff,0x7584a8],['Artery',0xff2042,0x303349,0x121529],['Circuit',0xccff13,0x364662,0x18213a],['Reverb',0xff4bbf,0x7660f5,0x29215d],['Rally',0xed1537,0xfff9ef,0x244d89],['Ghost',0xedfcff,0x94abb9,0x384557]]
 const stockKits=[[0,1,0],[5,0,1],[3,2,2],[4,4,3],[1,3,4],[2,5,5]]
 const fleet=[0,5,2,1,4,3],costs=[0,300000,115000,1000000,560000,25000]

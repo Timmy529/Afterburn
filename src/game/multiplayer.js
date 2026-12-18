@@ -1,6 +1,8 @@
 // Local matches share the flight simulation, with separate pilot state.
 let mp=null
-const rules=['Wingman','Dogfight','Elimination','Arms race','Combat race']
+const rules=['Wingman','Dogfight','Elimination','Arms race','Combat race','Comeback']
+// Comeback: best of N rounds, and the pilot who loses a round drafts an upgrade.
+const COMEBACK=5,bestOfChoices=[3,5,7]
 const chips=[...themes.map(([name,c])=>[name,c]),['White',0xf3f6ff],['Black',0x141a28],['Steel',0x62738c]]
 settings.paint??={};settings.wingPaint??={}
 const paintFor=(i,slot)=> (slot?settings.wingPaint:settings.paint)[i]
@@ -9,22 +11,22 @@ function livery(i,slot=0){
  return kit?['Custom',...[kit[1],kit[0],kit[2]].map(n=>chips[n]?.[1]??0xffffff)]:skins[slot?1:settings.skins[i]]
 }
 const flightSkin=i=>livery(i,mp?.active)
-function seat(p){mp.active=p.id;G=p.g;run=p.r;mode=p.mode}
-function openLocal(rule,jets,vertical,devices=[]){
+function seat(p){mp.active=p.id;G=p.g;run=p.r;mode=p.mode;hudOverride=mp.palettes?.[p.id]||null}
+function openLocal(rule,jets,vertical,devices=[],bestOf=5){
  const players=jets.map((i,id)=>{
   const j=presets[i],r=makeRun(j,...stockKits[i],false,false,null,null)
   return {id,r,mode:'count',buttons:new Set(),proxy:{type:'Jet',pilot:id,label:'P'+(id+1)+' '+j.name,i:200+id,variant:i,cd:0,c:0xff355d}}
  })
- mp={rule,players,devices,vertical,active:0,coop:rule===0,arena:rule>0&&rule<4,round:0,score:[0,0],goal:[0,5,3,5,1][rule]}
+ mp={rule,players,devices,vertical,active:0,coop:rule===0,arena:rule>0&&rule<4||rule===COMEBACK,round:0,score:[0,0],goal:rule===COMEBACK?Math.ceil(bestOf/2):[0,5,3,5,1][rule],bestOf,upgrades:[0,0]}
  localStage()
 }
 function localStage(){
  const m=mp,[one,two]=m.players,seed=floor(random()*2147483647)
- m.round++;m.outcome=null;m.time=120;m.pick=0;m.host=0;m.sized=''
+ m.round++;m.layout=((m.layout??floor(random()*arenaNames.length)-1)+1)%arenaNames.length;m.outcome=null;m.outro=false;m.outroEnd=0;m.tally=m.players.map(()=>({dealt:0,hits:0,missiles:0}));m.time=120;m.pick=0;m.host=0;m.sized=''
  m.last=nextSet(m.last??settings.lastStage)[0]
  for(const p of m.players){
   p.r.seed=seed;p.r.skies=[];p.r.skies[p.r.stage-1]=m.last
-  p.down=false;p.mode='count';p.buttons.clear()
+  p.down=false;p.lastBy=null;p.cause='';p.mode='count';p.buttons.clear()
   seat(p);stageStart();p.g=G
   let g=G,s=p.id?1:-1
   g.seat=p.id
@@ -32,11 +34,7 @@ function localStage(){
    const origin=[s*28,149,s*430]
    Object.assign(g,{race:false,marks:[],caches:[],nav:p.proxy,exit:null,target:null,rivals:[],foes:[],solids:[],rotors:[],approach:origin,quota:1,progress:0,lapMeters:0,phase:'arena',base:run.base*T.pace,ceiling:420,timer:120})
    g.p=origin.slice();g.b=basis(unit([-s*28,0,-s*430]));g.v=g.base;g.vel=mul(g.b.f,g.v)
-   const rnd=rng(seed)
-   for(let i=0;i<32;i++){
-    let a=i*TAU/32,k=920+rnd()*450,h=40+rnd()*185
-    g.solids.push({p:[sin(a)*k,h,cos(a)*k],s:[50,h,48],size:h+95,t:rnd(),id:i%2,kind:g.biome===2?'rock':'tower'})
-   }
+   arenaLayout(g,rng(seed),m.layout)
   }else{
    g.approach=(g.approach||startP).slice();g.approach[0]+=s*16
   }
@@ -63,7 +61,15 @@ function localHit(e,d){
  const damage=min(p.r.hp,d*run.power*p.r.armor*.31)
  p.r.hp=max(0,p.r.hp-damage);e.hp=p.r.hp;e.hit=.09;g.hurt=.16;g.lastHit=g.clock;g.damageTaken+=damage
  G.hit=.12;g.shake=max(.18,g.shake)
- if(!e.hp)p.down=true
+ localCredit(mp.active,p,damage,mains[run.primary][1])
+ if(!e.hp){p.down=true;p.cause='shot'}
+}
+// Who hurt whom, for the knockout card and the round stats.
+function localCredit(by,victim,amount,weapon,missile=false){
+ const t=mp.tally?.[by]
+ if(!t||!(amount>0))return
+ t.dealt+=amount;t[missile?'missiles':'hits']++
+ victim.lastBy={by,weapon,at:victim.g.clock}
 }
 function localMissile(e,speed,damage,c){
  const g=mp.players[e.pilot].g
@@ -83,7 +89,9 @@ function revive(g,full){
 }
 function localEnd(win,msg){
  const p=mp.players[mp.active]
- if(win){mp.outcome={winner:p.id,msg};return}
+ if(win){if(!mp.outcome)mp.outcome={winner:p.id,msg};return}
+ const by=p.lastBy,recent=by&&p.g.clock-by.at<4
+ p.cause=G.impactT>.5&&G.impactSource?(recent?'forced':'crash'):recent||!p.cause?'shot':p.cause
  p.down=true;p.r.hp=0
  if(/swarm|expired/i.test(msg)&&mp.coop)mp.outcome={winner:-1,msg}
 }
@@ -93,7 +101,7 @@ function localTick(dt,input){
  const first=m.players[m.host],second=m.players[1-m.host]
  if(m.arena&&first.mode==='play')m.time=max(0,m.time-dt)
  for(const p of [first,second]){
-  if(p.down||m.outcome)continue
+  if(p.down||m.outcome&&!m.outro)continue
   const q=m.players[1-p.id],g=p.g,h=q.g
   seat(p);let controls=input[p.id]
   keys.clear();pressed.clear();for(let k of controls.keys)keys.add(k)

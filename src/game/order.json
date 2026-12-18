@@ -19,5 +19,6 @@
   "ai.js",
   "projectiles.js",
   "simulation.js",
+  "arenas.js",
   "multiplayer.js"
 ]

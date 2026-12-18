@@ -31,14 +31,27 @@ function canBind(code){
 const normalizeCode=k=>k==='ShiftRight'?'ShiftLeft':k==='ControlRight'?'ControlLeft':k
 const keyNames={Space:'Space',ShiftLeft:'Shift',ControlLeft:'Ctrl',Mouse0:'LMB',Mouse1:'MMB',Mouse2:'RMB',Mouse3:'M4',Mouse4:'M5',Minus:'−',Equal:'=',Comma:',',Period:'.',Slash:'/',BracketLeft:'[',BracketRight:']',Backslash:'\\',Semicolon:';',Quote:"'",Backquote:'~',CapsLock:'Caps',Backspace:'Bksp',PageDown:'PgDn',PageUp:'PgUp',Insert:'Ins'}
 function keyName(k){return keyNames[k]||k.replace(/^(Key|Digit|Arrow)/,'').replace('Numpad','Num ')||'—'}
+function checkPad(b){
+ if(!Array.isArray(b)||b.length!==flightActions.length)return false
+ const p=b.filter(i=>i!=null)
+ return b.every((k,i)=>flightActions[i][4]==null?k===null:Number.isInteger(k)&&k>=0&&k<32&&k!==16)&&new Set(p).size===p.length
+}
+const checkAxes=a=>Array.isArray(a)&&a.length===4&&a.every(Number.isInteger)&&a.map(Math.abs).sort().join()==='1,2,3,4'
 function checkBinds(b){
  if(!Array.isArray(b)||b.length!==3||!b.every(v=>Array.isArray(v)&&v.length===flightActions.length))return false
- const both=[...b[0],...b[1]].filter(Boolean),p=b[2].filter(i=>i!=null)
- return b[0].every(canBind)&&b[1].every(k=>k===''||canBind(k))&&new Set(both).size===both.length&&
-  b[2].every((k,i)=>flightActions[i][4]==null?k===null:Number.isInteger(k)&&k>=0&&k<32&&k!==16)&&new Set(p).size===p.length
+ const both=[...b[0],...b[1]].filter(Boolean)
+ return b[0].every(canBind)&&b[1].every(k=>k===''||canBind(k))&&new Set(both).size===both.length&&checkPad(b[2])
 }
 if(!checkBinds(settings.binds))settings.binds=[0,1,2].map(defaultsFor)
-if(!Array.isArray(settings.axes)||settings.axes.length!==4||settings.axes.map(Math.abs).sort().join()!=='1,2,3,4'||!settings.axes.every(Number.isInteger))settings.axes=[1,2,3,4]
+if(!checkAxes(settings.axes))settings.axes=[1,2,3,4]
+// Player 2 keeps its own controller layout. Until it is edited it follows P1,
+// which also flies solo, so existing setups carry over to both seats.
+if(settings.pad2!=null&&!(checkPad(settings.pad2.binds)&&checkAxes(settings.pad2.axes)))settings.pad2=null
+const padProfile=player=>player&&settings.pad2?settings.pad2:{binds:settings.binds[2],axes:settings.axes}
+function ownPad(player){
+ if(!player)return padProfile(0)
+ return settings.pad2??={binds:settings.binds[2].slice(),axes:settings.axes.slice()}
+}
 const axisName=i=>axisNames[abs(settings.axes[i])-1]+(settings.axes[i]<0?' INV':'')
 const padName=i=>padNames[i]||'P'+(i+1)
 const actionIndex=k=>flightActions.findIndex(a=>a[0]===k)
@@ -71,7 +84,17 @@ function flightRelease(code){
  physicalKeys.delete(code)
  if(action&&![...physicalKeys.values()].includes(action))keys.delete(action)
 }
-function assignControl(i,col,value){
+function assignControl(i,col,value,player=0){
+ if(col===2&&player){
+  const b=padProfile(player).binds.slice(),old=b[i]
+  if(old===value)return 'Unchanged'
+  const row=b.indexOf(value)
+  if(row>=0)b[row]=old
+  b[i]=value
+  if(!checkPad(b))return 'Pick another input'
+  ownPad(player).binds=b;save()
+  return row>=0?'Swapped with '+flightActions[row][1]:'Assigned'
+ }
  const b=settings.binds.map(a=>a.slice()),old=b[col][i]
  if(old===value)return 'Unchanged'
  let swap=''

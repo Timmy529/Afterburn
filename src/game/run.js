@@ -1,7 +1,7 @@
 function basis(f,up=UP){let r=unit(cross(up,f));if(norm(r)<.01)r=X;return {f,r,u:cross(f,r)}}
 function banked(b,v){return {f:b.f,r:axis(b.r,b.u,-v),u:axis(b.u,b.r,v)}}
 function see(b,d){return [dot(b.r,d),dot(b.u,d),dot(b.f,d)]}
-const theme=()=>themes[settings.theme][1], ink=()=>hex(theme())
+const theme=()=>themes[uiTheme()][1], ink=()=>hex(theme())
 let cam
 function record(){settings.best=max(settings.best,round(run.score));settings.peak=max(settings.peak,run.stage);save()}
 function earn(points,bucket=null){

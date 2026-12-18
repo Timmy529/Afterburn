@@ -1,12 +1,12 @@
 {
   "name": "afterburn",
   "private": true,
-  "version": "40.0.0",
+  "version": "41.0.0",
   "repository": "Timmy529/Afterburn",
   "scripts": {
     "build": "python3 build.py",
     "pretest": "npm run build",
-    "test": "node tests/run.cjs tests/tests.js && node tests/run.cjs tests/physics.js && node tests/run.cjs tests/navcheck.js && node tests/run.cjs tests/integration.js && node tests/run.cjs tests/more.js && node tests/run.cjs tests/pads.js"
+    "test": "node tests/run.cjs tests/tests.js && node tests/run.cjs tests/physics.js && node tests/run.cjs tests/navcheck.js && node tests/run.cjs tests/integration.js && node tests/run.cjs tests/more.js && node tests/run.cjs tests/pads.js && node tests/run.cjs tests/arenas.js"
   },
   "devDependencies": {
     "@napi-rs/canvas": "0.1.100"

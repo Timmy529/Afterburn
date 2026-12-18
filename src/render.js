@@ -264,6 +264,26 @@ function chunk(o){
   tri(C[i],C[j],v(.18,.91,.11),tint(palette.c,1.18),3)
  }
 }
+// Dogfight cover: long walls with ribs and a lit seam, and girders with
+// hazard lights along the underside so the gaps read at speed.
+function arenaPiece(o,near){
+ const p=palette,[x,y,z]=o.p,[w,h,d]=o.s,along=d>w?2:0,len=along?d:w
+ const rock=G.biome===2,body=o.kind==='wall'?tint(p.b,.6+.45*o.t):p.b
+ box(o.p,o.s,body,rock?3:1)
+ const seam=o.id?p.rail:p.d
+ if(o.kind==='wall'){
+  box([x,y+h+1.4,z],[w+1.2,1.4,d+1.2],p.a)
+  box([x,y+h*.5,z],[w+.6,1.2,d+.6],seam,0)
+  if(!near)return
+  for(let i=-len+22;i<len-8;i+=58)box(along?[x,y,z+i]:[x+i,y,z],along?[w+1,h,2.4]:[2.4,h,d+1],p.a)
+  return
+ }
+ box([x,y+h+.9,z],[w+.6,.9,d+.6],p.a)
+ for(const s of [-1,1])box(along?[x+s*w,y,z]:[x,y,z+s*d],along?[.8,h*.45,d]:[w,h*.45,.8],seam,0)
+ if(!near)return
+ for(let i=-len+12;i<len;i+=46)box(along?[x,y-h-.6,z+i]:[x+i,y-h-.6,z],[2.2,.8,2.2],0xff2453,0)
+ for(const s of [-1,1])box(along?[x,y,z+s*(d-3)]:[x+s*(w-3),y,z],along?[w+2,h+3,3]:[3,h+3,d+2],p.a)
+}
 function structure(o){
  let p=palette,[x,y,z]=o.p,[w,h,d]=o.s,t=o.t,k=o.kind,near=dist(cam.p,o.p)<750+o.size
  if(k==='shutter'){
@@ -276,6 +296,7 @@ function structure(o){
  }
  if(k==='roof')return
  if(k==='rock')return chunk(o)
+ if(k==='wall'||k==='girder')return arenaPiece(o,near)
  let city=G.biome===1
  let color=k==='pier'||k==='bridge'?p.b:tint(p.b,.58+.65*t)
  box(o.p,o.s,color,k==='tower'&&(city||t<.42)?2:1)

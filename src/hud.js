@@ -282,7 +282,7 @@ function guidance(g,w,h,u){
  if(mult!==1||settings.fullHUD||g.school||g.enemy||g.fire)corners(cx,cy,bw,bh,'#081b32a8',24,5)
  if(mult!==1||settings.fullHUD||g.school||g.enemy||g.fire)corners(cx,cy,bw,bh,lock,24,2.3)
  const glint=hex(paletteShine())
- if(settings.highlight){
+ if(uiHighlight()){
   line(cx-12,cy,cx-5,cy,white,4);line(cx+5,cy,cx+12,cy,white,4);line(cx,cy-7,cx,cy+5,white,4)
  }
  line(cx-12,cy,cx-5,cy,glint,2);line(cx+5,cy,cx+12,cy,glint,2);line(cx,cy-7,cx,cy+5,glint,2)
@@ -404,7 +404,7 @@ function drawHUD(){
   let cx=w/2
   plate(cx-196,32,392,75,dark)
   label(pad(run.stage)+'   /   '+(g.boss?.name||(stages[g.biome])).toUpperCase(),cx,56,30,hot,'center','Race')
-  label((g.boss?'TURRETS   /   LINKS   /   CORE':mp?.arena?rules[mp.rule].toUpperCase():dayNames[g.day].toUpperCase()+'   /   '+(g.lapMeters/1000).toFixed(1)+' KM')+'   /   '+Math.ceil(g.count),cx,86,19,white,'center','Mono')
+  label((g.boss?'TURRETS   /   LINKS   /   CORE':mp?.arena?rules[mp.rule].toUpperCase()+(g.arenaName?'   /   '+g.arenaName.toUpperCase():''):dayNames[g.day].toUpperCase()+'   /   '+(g.lapMeters/1000).toFixed(1)+' KM')+'   /   '+Math.ceil(g.count),cx,86,19,white,'center','Mono')
   bar(cx-186,98,372,4,1-g.count/g.lead,hot,3)
   c.restore();return
  }

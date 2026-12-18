@@ -209,6 +209,8 @@ function flyHostile(g,a,dt){
  if(guardContact(g,a,prev,dt))return
  if(a.final?.d<=6||sweptContact(g,prev,a.p,6)){
   if(g.roll&&front){slipFront(g,a,prev);return}
+  const hull=run.hp
   harm(a.localDamage||missileHitPower(g),!!a.final);a.dead=true;burst(a.p,21,a.c)
+  if(mp&&a.e?.pilot!=null){const by=mp.players[a.e.pilot];localCredit(a.e.pilot,mp.players[mp.active],hull-run.hp,subs[by.r.secondary][1],true)}
  }else trace(prev,a.p,a.c,.134,1.22)
 }
