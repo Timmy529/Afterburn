@@ -51,7 +51,7 @@ tuningGroup('Maneuvers',[
  ['sling','Max drift burst (s)',.48,0,1.5,.01],
  ['rollCD','Dodge cooldown (s)',1.35,.3,4,.05],['rollTime','Roll duration (s)',.46,.22,.95,.01],
  ['coast','Overshoot time (s)',1.42,.65,3,.01],['hook','Return arc (s)',.95,.4,2,.01],['redirect','Redirect damage',95,10,220],['rollRange','Dodge radius (m)',128,25,250],
- ['turnTime','Quick turn time (s)',.85,.3,1.6,.01],['flipCD','Turn cooldown (s)',1.5,.3,5,.05],
+ ['turnTime','Quick turn time (s)',1.6,.6,2.6,.01],['flipCD','Turn cooldown (s)',3,.3,8,.05],
  ['escape','Long-range outrun time (s)',.32,.1,1,.01]
 ])
 tuningGroup('Lock & parry',[
@@ -67,7 +67,7 @@ tuningGroup('Incoming fire',[
  ['gap','Missile gap (s)',13.5,2,25,.1],['lateGap','Late gap reduction %',36,0,60],
  ['launch','Minimum range (m)',315,100,500,5],['msl','Missile speed',172,80,370],
  ['mslGain','Late speed gain %',19,0,65],['warning','Launch lead time (s)',1.53,.45,2,.01],
- ['life','Missile lifetime (s)',6.5,2,14,.1],['mslHit','Missile damage',10,1,35],
+ ['life','Missile lifetime (s)',6.5,2,14,.1],['mslHit','Missile damage',10,1,35],['pvp','PvP damage %',50,10,150],
  ['volley','Gun burst gap (s)',1.22,.25,3,.01],['chip','Chip damage',2,0,8],
  ['bullet','Tracer speed',670,300,1200,10],['fireCD','Per jet cooldown (s)',4,.5,10,.05],
  ['mercy','Hit protection (s)',.82,.2,2,.01],['ping','Proximity alerts (s)',3.6,.4,6,.1],['beep','Warning volume %',67,0,100],['ring','Arrow pulse size %',90,50,130],['attitude','Pitch bars opacity %',66,20,100]

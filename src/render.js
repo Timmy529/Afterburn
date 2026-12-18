@@ -180,7 +180,10 @@ function camera(){
  let recoil=burn&&t>.136?sin(PI*clamp((t-.136)/.34,0,1)):0
  let kick=shaking?(g.shake+.037*g.burn)*T.shake/100:0
  const follow=g.bank*T.tilt+(g.race?g.slip*.133:0)+.021*kick*sin(72*time)
- let b=banked(g.b,settings.manualSteer?follow:clamp(follow,-.085,.085))
+ // Through a quick turn the chase position follows the flight path upright
+ // instead of rolling with the jet.
+ const turning=g.turn>0&&g.turnPitch&&g.turnFrom
+ let b=banked(turning?basis(g.b.f,g.turnFrom.u):g.b,settings.manualSteer?follow:clamp(follow,-.085,.085))
  // Keep small throttle changes legible with peripheral motion. All lens
  // motion still goes through the player's zoom preference.
  const velocity=g.race?clamp(((g.lensSpeed??g.v)/g.base-.48)/.7,0,1):0
@@ -188,7 +191,29 @@ function camera(){
  let f=T.fov*(.778+(g.race?-.044:.03)*g.driftT+T.zoom/100*(rush-.166*g.burn+wave*.123-recoil*.043))*(aspect<1?max(.55,aspect):1)
  const offset=(g.slip||0)*T.chase*T.slideView*min(1,aspect)
  let p=localPt(g.p,b,offset+.56*sin(137*time)*kick,T.rise+g.burn*2-wave*2.1+.51*sin(95*time)*kick,-T.chase-3*g.burn+wave*4.1-recoil*3+g.impact*1.65)
+ if(turning)({p,b}=observe(g,p,b))
  cam={p,b,cy:.427,f}
+}
+// The quick turn is watched rather than ridden. The camera keeps its chase
+// momentum for a moment, then glides to a stop beside the planned path and
+// holds a steady, level view of the jet climbing and hanging over the top.
+// As the jet dives and rolls past it, the camera turns to follow and blends
+// back into the chase on the new heading.
+function observe(g,p,b){
+ const o=g.turnFrom,plan=g.turnPlan,t=1-g.turn/g.turnSpan
+ const start=g.turnEye??={p:p.slice(),v:g.turnV}
+ const k=clamp(t/.42,0,1),reach=start.v*g.turnSpan*.42
+ const at=add(add(mul(start.p,2*k*k*k-3*k*k+1),mul(o.f,reach*(k*k*k-2*k*k+k))),mul(plan.eye,3*k*k-2*k*k*k))
+ const watch=basis(unit(subV(move(g.p,o.u,T.rise),at)),o.u)
+ const ahead=dot(subV(g.p,at),o.f)
+ const w=easeIn(clamp(t/.06,0,1))*easeIn(clamp((ahead+70)/110,0,1))*(1-easeIn(clamp((t-.86)/.14,0,1)))
+ const f=turnToward(b.f,watch.f,w),up=turnToward(b.u,watch.u,w),r=unit(cross(up,f))
+ return {p:mix(p,at,w),b:{f,r,u:cross(f,r)}}
+}
+// Rotate unit vector a toward unit vector b by fraction w of the angle between.
+function turnToward(a,b,w){
+ const th=Math.acos(clamp(dot(a,b),-1,1)),s=sin(th)
+ return s<1e-3?unit(mix(a,b,w)):add(mul(a,sin((1-w)*th)/s),mul(b,sin(w*th)/s))
 }
 function view(p){return see(cam.b,subV(p,cam.p))}
 function screen(v){return [W*.5+v[0]*H*cam.f/v[2],H*cam.cy-v[1]*H*cam.f/v[2],v[2]]}

@@ -75,7 +75,9 @@ function localStage(){
 function localHit(e,d){
  const p=mp.players[e.pilot],g=p.g
  if(p.down||g.roll>0||g.shield>0||activeKit(g,2))return
- const damage=min(p.r.hp,d*run.power*p.r.armor*.31)
+ // One flat scale on every pilot-on-pilot hit keeps weapons balanced while
+ // setting how long a dogfight lasts.
+ const damage=min(p.r.hp,d*run.power*p.r.armor*.31*T.pvp/100)
  p.r.hp=max(0,p.r.hp-damage);e.hp=p.r.hp;e.hit=.09;g.hurt=.16;g.lastHit=g.clock;g.damageTaken+=damage
  G.hit=.12;g.shake=max(.18,g.shake)
  localCredit(mp.active,p,damage,mains[run.primary][1])
@@ -91,7 +93,7 @@ function localCredit(by,victim,amount,weapon,missile=false){
 function localMissile(e,speed,damage,c){
  const g=mp.players[e.pilot].g
  if(ewActive(g))return
- g.bolts.push({kind:0,e:mp.players[mp.active].proxy,p:G.p.slice(),speed:clamp(speed,240,520),t:0,c,escape:0,tracking:run.secondary===1,oncoming:dot(unit(subV(G.p,g.p)),g.b.f)>.52,localDamage:clamp(damage*.29,18,49)})
+ g.bolts.push({kind:0,e:mp.players[mp.active].proxy,p:G.p.slice(),speed:clamp(speed,240,520),t:0,c,escape:0,tracking:run.secondary===1,oncoming:dot(unit(subV(G.p,g.p)),g.b.f)>.52,localDamage:clamp(damage*.29,18,49)*T.pvp/100})
  g.log.incoming++;sfx('alarm')
 }
 function revive(g,full){

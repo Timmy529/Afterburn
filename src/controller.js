@@ -95,9 +95,17 @@ function padPoll(now){
  let device=Pads.byIndex(padSlot)
  if(!device&&padSlot!==-1)padDisconnect()
  // Follow whichever pad was used last. Idle or mirrored devices never steal focus.
- const recent=Pads.latest()
- if(recent&&recent!==device&&recent.lastActive>(device?.lastActive||0)){
-  device=recent;lastButtons=recent.prev.slice()
+ const owner=draftOwner()
+ if(owner!==undefined){
+  // A local draft listens only to the drafting pilot's controller.
+  if(!owner)return
+  if(owner!==device)lastButtons=owner.prev.slice()
+  device=owner
+ }else{
+  const recent=Pads.latest()
+  if(recent&&recent!==device&&recent.lastActive>(device?.lastActive||0)){
+   device=recent;lastButtons=recent.prev.slice()
+  }
  }
  if(!device)return
  padSlot=device.index

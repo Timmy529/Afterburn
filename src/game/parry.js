@@ -5,29 +5,77 @@ function fighterPose(g){
  const bank=banked(g.b,.47*sin(t*PI)*g.spinDir+modelBank(g))
  return {u:bank.u,f:axis(bank.f,bank.r,a),r:axis(bank.r,bank.f,-a)}
 }
-// Trace the half loop before committing to it: structures, rotors, the
-// ceiling and the floor all count. s is 1 for a loop up, -1 for down.
-function loopClear(g,s){
- const R=34,up=g.b.u[1]>=0?g.b.u:UP
- for(let i=1;i<=10;i++){
-  const th=PI*i/10,q=add(add(g.p,mul(g.b.f,R*sin(th))),mul(up,s*R*(1-cos(th))))
-  const top=g.race?courseTop(g,q[2]):g.ceiling||420,floor=g.race?courseFloor(g,q[2]):0
-  if(q[1]>top-14||q[1]<floor+12)return false
-  if(g.solids.some(o=>dEye(o,q)<15))return false
-  if(g.rotors.some(r=>dist(r.p,q)<r.r+24))return false
+// The quick turn is a half Cuban eight. The jet pitches up past inverted
+// until it is diving back the way it came, rolls upright on the dive and eases
+// level at the altitude it started from. Every rotation and the airspeed start
+// and stop with zero rate, so nothing in it snaps. Times are fractions of the
+// maneuver: the loop ends at LOOP, the roll runs ROLL[0] to ROLL[1], the
+// level-off starts at LEVEL, and the jet is slowest at TOP.
+const TURN={LOOP:.56,ROLL:[.5,.8],LEVEL:.74,TOP:.41,SLOW:.42}
+const easeIn=x=>x*x*(3-2*x)
+// The jet's frame at progress t: s is 1 to loop up and -1 to loop down, dir
+// the roll direction and d the extra pitch past 180 degrees.
+function turnFrame(b,s,dir,d,t){
+ const q=clamp(t/TURN.LOOP,0,1),A=s*(PI+d)*q*q*q*(q*(q*6-15)+10)
+ const c=PI*dir*easeIn(clamp((t-TURN.ROLL[0])/(TURN.ROLL[1]-TURN.ROLL[0]),0,1))
+ const p=s*d*easeIn(clamp((t-TURN.LEVEL)/(1-TURN.LEVEL),0,1))
+ const f=axis(b.f,b.u,A),u=axis(b.u,b.f,-A),r=axis(b.r,u,c),up=axis(u,b.r,-c)
+ return {f:axis(f,up,p),u:axis(up,f,-p),r}
+}
+// Airspeed as a fraction of entry speed: it bleeds off up the loop, is
+// slowest hanging over the top, and comes back through the roll and dive.
+function turnSpeed(t){
+ return t<TURN.TOP?1-(1-TURN.SLOW)*easeIn(t/TURN.TOP):TURN.SLOW+(1-TURN.SLOW)*easeIn((t-TURN.TOP)/(1-TURN.TOP))
+}
+// Plan the whole path before committing to it. The extra pitch is solved so
+// the jet levels out at its entry altitude. Structures, rotors, the ceiling
+// and the floor all count; null means there is no room.
+function turnPlan(g,s,dir){
+ const N=72,b=g.b,span=T.turnTime,step=g.v*span/N
+ const fly=(d,each)=>{
+  let p=g.p.slice()
+  for(let i=0;i<N;i++){
+   p=move(p,turnFrame(b,s,dir,d,(i+.5)/N).f,step*turnSpeed((i+.5)/N))
+   each?.(p,i+1)
+  }
+  return p[1]-g.p[1]
  }
- return true
+ // More pitch past 180 makes a steeper dive and a lower exit.
+ let lo=.12,hi=1.25
+ for(let k=0;k<24;k++){const d=(lo+hi)/2;if(s*fly(d)>0)lo=d;else hi=d}
+ const d=(lo+hi)/2,ys=[0],path=[g.p.slice()]
+ fly(d,(p,i)=>{ys[i]=p[1]-g.p[1];path[i]=p})
+ if(abs(ys[N])>6)return null
+ for(let i=2;i<=N;i+=2){
+  const q=path[i],top=g.race?courseTop(g,q[2]):g.ceiling||420,floor=g.race?courseFloor(g,q[2]):0
+  if(q[1]>top-14||q[1]<floor+12)return null
+  if(g.solids.some(o=>dEye(o,q)<15))return null
+  if(g.rotors.some(r=>dist(r.p,q)<r.r+24))return null
+ }
+ // The camera parks beside the path where the jet passes it mid-roll.
+ const mid=path[round(N*.66)],eye=move(move(mid,b.r,-dir*34),b.u,s*10)
+ return {s,d,ys,N,eye,height:max(...ys.map(abs))}
+}
+function turnAltitude(plan,t){
+ const x=clamp(t,0,1)*plan.N,i=min(plan.N-1,floor(x))
+ return plan.ys[i]+(plan.ys[i+1]-plan.ys[i])*(x-i)
 }
 function maneuver(g,x,dt){
  if(!g.turn&&!g.roll&&!g.spinTime){
-  if(tap('KeyG','Mouse3')&&!g.turnCD){
+  if(tap('KeyG','Mouse3')&&!g.turnCD&&!settings.manualSteer){
+   // Manual steer flies its own reversals, so it has no quick turn.
    // A half loop with a half roll: pull up through 180 degrees of pitch while
    // rolling 180 degrees, leaving the jet upright on the reverse heading.
    // Without headroom it loops downward, and without room either way it
    // falls back to a flat reversal.
-   g.turnPitch=loopClear(g,1)?1:loopClear(g,-1)?-1:0
-   g.v*=.62;g.turn=g.turnSpan=g.turnPitch?T.turnTime:T.turnTime*.42
-   g.turnCD=T.flipCD*Math.pow(.8,run.mods.flip||0);g.turnDir=Math.sign(x)||1
+   const dir=Math.sign(x)||1
+   g.turnPlan=turnPlan(g,1,dir)||turnPlan(g,-1,dir)
+   g.turnPitch=g.turnPlan?.s||0
+   g.turnV=g.v;g.turnY=g.p[1];g.turnEye=null
+   if(!g.turnPitch)g.v*=.62
+   g.turn=g.turnSpan=g.turnPitch?T.turnTime:T.turnTime*.42
+   // The cooldown runs from the end of the maneuver, not its start.
+   g.turnCD=g.turnSpan+T.flipCD*Math.pow(.8,run.mods.flip||0);g.turnDir=Math.sign(x)||1
    g.turnFrom=g.b;g.yaw=g.pitch=0;g.snap=.3;sfx('slide');shock(0,.38,.12)
   }else if(tap('KeyF')&&!g.rollCD){
    g.rollSelect=abs(g.steerX||0)<.08?Math.sign(x):0
@@ -40,14 +88,14 @@ function maneuver(g,x,dt){
  g.turn=max(0,g.turn-dt)
  let t=1-g.turn/g.turnSpan,b=g.turnFrom
  if(g.turnPitch){
-  // Pitch eases over the whole maneuver; the roll starts halfway, so the
-  // jet is inverted over the top and rolls level on the way out.
-  const e=t*t*t*(t*(t*6-15)+10),r=clamp((t-.5)/.5,0,1)
-  const a=PI*g.turnPitch*e,c=PI*g.turnDir*r*r*(3-2*r)
-  const f=axis(b.f,b.u,a),u=axis(b.u,b.f,-a)
-  g.b={f,r:axis(b.r,u,c),u:axis(u,b.r,-c)}
-  if(!g.turn&&!settings.manualSteer)g.b=levelFrame(headingOf(g.b),elevationOf(g.b))
+  const plan=g.turnPlan
+  g.b=turnFrame(b,plan.s,g.turnDir,plan.d,t)
+  if(!g.turn&&!settings.manualSteer)g.b=levelFrame(headingOf(g.b),0)
   g.bank=0
+  g.v=g.turnV*turnSpeed(t);g.vel=mul(g.b.f,g.v)
+  // Hold the planned altitude so the jet always levels out where it entered.
+  if(dt>0)g.vel[1]=(g.turnY+turnAltitude(plan,t)-g.p[1])/dt
+  return true
  }else{
   const a=PI*g.turnDir*t*t*(3-2*t)
   g.b=settings.manualSteer?{f:axis(b.f,b.r,a),r:axis(b.r,b.f,-a),u:b.u}:

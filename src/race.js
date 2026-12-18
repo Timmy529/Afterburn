@@ -1047,7 +1047,7 @@ function coach(g,dt){
   good=g.log.launches>d.launches
  }
  if(i===5){
-  good=g.turn>0
+  good=g.turn>0||settings.manualSteer&&g.b.f[2]<-.5
   if(g.oob&&!g.turn&&d.pass&&d.age>d.pass+1.2){
    g.b=basis(Z);g.p=midPt(g,g.bestZ);g.vel=mul(Z,g.v);g.yaw=g.bank=g.pitch=g.oob=0
    tell('BACK ON COURSE',ink(),1)

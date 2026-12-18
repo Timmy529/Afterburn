@@ -191,12 +191,13 @@ function movement(dt){
  g.stagger=max(0,g.stagger-dt)
  if(g.stagger)speed=min(speed,max(.19,pct*(1-.60*g.stagger/T.pushTime)))
  if(launch&&!g.stagger)g.v=max(g.v,lerp(g.v,g.base*speed,min(1,T.slingKick*.01*g.launchPower*(run.mods.pressure?1.15:1))))
- g.v=ease(g.v,g.base*speed,g.stagger?3.65:drift?9:g.race&&burn?T.burnAccel*2:g.race&&!burn&&g.v>g.base*pct?6:burn?T.burnAccel:flow?7:brake&&!drift?T.brakeForce:T.thrust,dt)
- if(reversing)g.v=min(g.v,g.base*.37)
+ // The quick turn's loop flies its own planned speed and path.
+ const looping=reversing&&g.turnPitch
+ if(!looping)g.v=ease(g.v,g.base*speed,g.stagger?3.65:drift?9:g.race&&burn?T.burnAccel*2:g.race&&!burn&&g.v>g.base*pct?6:burn?T.burnAccel:flow?7:brake&&!drift?T.brakeForce:T.thrust,dt)
+ if(reversing&&!looping)g.v=min(g.v,g.base*.37)
  // Dodge is an extra rotation of the model. It cannot brake or redirect flight.
- if(launch)g.vel=mul(g.b.f,g.v)
- else if(drift)g.vel=mul(g.driftDir,g.v)
- else g.vel=mul(unit(mix(g.vel,mul(g.b.f,g.v),1-Math.exp(-dt*(burn?17:vector?14:11)))),g.v)
+ if(!looping)g.vel=launch?mul(g.b.f,g.v):drift?mul(g.driftDir,g.v):
+  mul(unit(mix(g.vel,mul(g.b.f,g.v),1-Math.exp(-dt*(burn?17:vector?14:11)))),g.v)
 
  // Camera offset follows actual lateral velocity, never a simulated roll.
  const slip=drift&&g.v>1?clamp(-dot(g.vel,g.b.r)/g.v,-1,1):0

@@ -701,7 +701,7 @@ function combatHUD(g,w,h){
  }
  if(!touch){
   let right=binding('KeyG')
-  label((!settings.fullHUD?(binding('KeyL'))+' PARRY '+(g.parryCD?g.parryCD.toFixed(1):'RDY')+'   ':'')+(binding('KeyF'))+' ROLL '+(g.rollCD?g.rollCD.toFixed(1):'RDY')+'    '+right+' TURN '+(g.turnCD?g.turnCD.toFixed(1):'RDY'),w*.5,h-22,16,white,'center','Mono')
+  label((!settings.fullHUD?(binding('KeyL'))+' PARRY '+(g.parryCD?g.parryCD.toFixed(1):'RDY')+'   ':'')+(binding('KeyF'))+' ROLL '+(g.rollCD?g.rollCD.toFixed(1):'RDY')+(settings.manualSteer?'':'    '+right+' TURN '+(g.turnCD?g.turnCD.toFixed(1):'RDY')),w*.5,h-22,16,white,'center','Mono')
  }
  if(g.boss){
   const b=g.boss,group=b.phase===1?b.nodes:b.phase===2?b.relays:b.ports

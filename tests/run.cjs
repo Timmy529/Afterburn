@@ -12,6 +12,9 @@ for(let key of ['sky','world','hud']){
 }
 const document={getElementById:id=>elements[id]??=({firstElementChild:{style:{}}}),querySelectorAll:()=>[],createElement:()=>createCanvas(1280,800)}
 const panel=(name)=>sub=name,btn=()=>"",actions=()=>"",stats=()=>""
+// The upgrade bay lives above the lobby code that this harness loads.
+let draft=[],selectedMod=0
+const showDraft=local=>panel(local?"localPick":"draft")
 let Radio=new Proxy({},{get:()=>()=>{}})
 const localStorage={getItem:()=>null,setItem:()=>{}}
 function showMusic(){}

@@ -168,7 +168,7 @@ function raceHUD(g,w,h){
   if(g.followUps?.length)label('CHAIN  ×'+g.followUps.length,36,t-42,16,lime,'left','Mono')
   storesHUD(g,w,h)
   const threat=g.bolts.some(a=>!a.kind&&!a.chip&&!a.dead)
-  const rows=[['F','Roll',g.rollCD],['L','Parry',g.parryCD],['G','180°',g.turnCD]].filter(a=>settings.fullHUD||a[2]||threat)
+  const rows=[['F','Roll',g.rollCD],['L','Parry',g.parryCD],...settings.manualSteer?[]:[['G','180°',g.turnCD]]].filter(a=>settings.fullHUD||a[2]||threat)
   if(settings.fullHUD)rows.unshift(['J',activeKit(g,5)?'DEW':run.jet.weapon,'∞'],['K',subs[run.secondary][1],activeKit(g,1)?'∞':'×'+pad(g.ammo)])
   if(rows.length){
    plate(w-267,h-127-rows.length*20,244,9+rows.length*20,dark,6)
@@ -323,7 +323,8 @@ function schoolHUD(g,w,h){
  [k('KeyC','BRAKE')+'   •   Hold the air brake',round(g.v*3.6)+' KM/H    /    Release to return to cruise.',144,h-83,125,37],
  [k('ShiftLeft','BOOST')+'   •   Hold for a burst','Right bar burns fuel. Bomb red crosses for 35% hull.',x+158,y,13,42],
  [drift+' + steer   •   '+(driftReady(g)?'Release now':'Build charge, then release'),'Dashes show travel. More angle builds fuel and thrust.',x,y+44,48,9],
- [k('KeyG','TURN')+'   •   Reverse heading','A half loop and half roll face you back at pursuit. The course resets you.',x,y,64,54],
+ settings.manualSteer?['Pull through a loop   •   Reverse heading','Manual steer has no quick turn. Loop and roll back yourself. The course resets you.',x,y,64,54]:
+  [k('KeyG','TURN')+'   •   Reverse heading','A loop over the top and a roll on the way down face you back at pursuit. The course resets you.',x,y,64,54],
  [gun+'   •   Track and destroy the MiG','Center the jet. Green brackets guide your shots.',x,y,h*cam.f*T.width+6,h*cam.f*T.height+6],
  ['Release primary fire',settings.gunHeat?'The inner ring cools. A full ring forces a vent.':'Heat is disabled in Settings. No vent required.',x,y,20,20],
  [k('KeyK','MSL')+'   •   Fire when the lock turns gold','The enemy ring fills to lock. Lower pips count missiles.',x,y+30,35,10],

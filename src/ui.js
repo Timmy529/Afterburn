@@ -203,7 +203,7 @@ function setTouch(){
 function panel(name,eyebrow,title,body,narrow=false,close=true){
  Radio.menu(['hangar','loadout','draft','results','inventory'].includes(name)?1:0)
  const previous=sub
- sub=name;$('overlay').classList.toggle('transfer',['results','draft'].includes(name));$('title').inert=true;$('flight').inert=true;clearKeys();$('overlay').hidden=false;$('panel').className=narrow?'narrow':''
+ sub=name;$('overlay').classList.toggle('transfer',['results','draft','localPick'].includes(name));$('title').inert=true;$('flight').inert=true;clearKeys();$('overlay').hidden=false;$('panel').className=narrow?'narrow':''
  $('panel').innerHTML='<div class="head"><div><div class="eyebrow">'+eyebrow+'</div><h2>'+title+'</h2></div>'+(close?'<button aria-label="Back" class="close" data-act="back">'+icon('close')+'</button>':'')+'</div>'+body
  $('overlay').scrollTop=0
  openControls(name,previous)
@@ -546,6 +546,8 @@ function showResults(){
  actions(btn('Compare upgrades','compare',true)),false,false)
  if(!padActive)$('panel').querySelector('[data-act="compare"]').focus({preventScroll:true})
 }
+// Whether the next flight is an arena: a boss stage, or a Dogfight round.
+const nextIsArena=()=>G.goNext?G.goNext.bossId>=0:!!mp?.arena
 function projected(u){
  const r={...run,jet:{...run.jet},mods:{...run.mods},charges:3,hp:run.maxHp}
  if(u){
@@ -556,7 +558,7 @@ function projected(u){
 }
 function readouts(r){
  const j=r.jet,m=r.mods,g=mains[r.primary],s=subs[r.secondary],k=r.gear,l=r.tier
- const sky=G.goNext,arena=sky.bossId>=0
+ const arena=nextIsArena()
  const cruise=r.base*T.pace*(arena?.84:T.racePace)*(1+min(T.top,run.stage*T.growth)*.004)
  const lock=T.lock*Math.pow(.75,m.target||0)/.4,profile=rackProfiles[r.secondary]
  const mult=(key,base)=>Math.pow(base,m[key]||0),pct=x=>round(x*100)+'%',sec=x=>x.toFixed(2)+'s'
@@ -603,18 +605,20 @@ function fitPreview(index,tab){
  const bar=$('panel').querySelectorAll('[data-stat]')
  bar.forEach((el,i)=>{el.classList.toggle('on',viewStats===i);el.classList.toggle('delta',changed(i));el.setAttribute('aria-pressed',viewStats===i)})
  const values=before[viewStats],preview=after[viewStats]
- const label=[G.goNext.bossId>=0?'Next arena':'Next race','Flight controls',itemName(0,run.primary,true),itemName(1,run.secondary,true),equipmentName(),'Unlocked abilities'][viewStats]
+ const label=[nextIsArena()?'Next arena':'Next race','Flight controls',itemName(0,run.primary,true),itemName(1,run.secondary,true),equipmentName(),'Unlocked abilities'][viewStats]
  $('fitData').innerHTML='<div class="fitTitle">'+label+' &nbsp; / &nbsp; Current → Preview</div><div class="numbers">'+Object.entries(values).map(([k,v])=>'<div><span>'+k+'</span><b>'+v+(v!==preview[k]?'<em> → '+preview[k]+'</em>':'')+'</b></div>').join('')+'</div>'
  $('commitMod').textContent='Install '+u[0]
 }
-function showDraft(){
+// The upgrade bay. Solo runs open it between stages; local multiplayer opens
+// the same bay for each pilot who drafts, with Skip in place of Results.
+function showDraft(local=null){
  const j=run.jet
  inspected=j.i
  const choices=draft
  const cards=choices.map(([name,type,info,k,cap],i)=>'<button data-act="pick'+i+'" data-fit="'+i+'" class="card"><span class="tag">'+(i+1)+' / '+type+(k==='kit'?'':' · '+((run.mods[k]||0)+1)+' / '+(cap===Infinity?'∞':k==='utility'?kitLimit(run):cap))+'</span><h3>'+name+'</h3><p>'+info+'</p></button>').join('')
- panel('draft','Stage '+pad(run.stage+1)+'  /  '+(G.boss?'Route choice':routeTitle(G.goNext)),'Upgrade bay',
+ panel(local?'localPick':'draft',local?local.eyebrow:'Stage '+pad(run.stage+1)+'  /  '+(G.boss?'Route choice':routeTitle(G.goNext)),local?local.title:'Upgrade bay',
  '<div class="fitBox"><div class="turntable"><canvas id="preview" width="366" height="192" aria-label="Equipped fighter"></canvas><small>'+j.name+' / '+j.id+'</small><b>'+flightSkin(j.i)[0]+'</b></div><div class="fitRight"><div class="toggles">'+['Jet','Flight','Primary','Secondary','Gear','Skills'].map((t,i)=>'<button class="switch" data-stat="'+i+'" data-act="stat'+i+'">'+t+'</button>').join('')+'</div><div id="fitData" aria-live="polite"></div></div></div>'+
- '<div class="grid fitCards">'+cards+'</div><div class="actions"><button id="commitMod" class="btn main" data-act="install">Install</button>'+btn('Results','back')+(btn('Inventory','inventory'))+'</div>',false,false)
+ '<div class="grid fitCards">'+cards+'</div><div class="actions"><button id="commitMod" class="btn main" data-act="install">Install</button>'+(local?btn('Skip','lpPick9'):btn('Results','back')+btn('Inventory','inventory'))+'</div>',false,false)
  for(const el of $('panel').querySelectorAll('[data-fit]')){
   el.onpointerenter=e=>{if(e.pointerType==='mouse'&&!padActive)fitPreview(+el.dataset.fit)}
   el.onfocus=()=>fitPreview(+el.dataset.fit)
@@ -752,12 +756,13 @@ function action(id){
   resetCareer();mainMenu();hangar(0);return
  }
  if(id==='compare'&&sub==='results'){showDraft();return}
- if(sub==='draft'){
+ if(sub==='draft'||sub==='localPick'){
   if(/^pick[0-2]$/.test(id)){fitPreview(+id.slice(-1));return}
   if(/^stat[0-5]$/.test(id)){fitPreview(selectedMod,+id.slice(-1));return}
   if(id==='install'){
    const u=draft[selectedMod]
    if(!u)return
+   if(sub==='localPick'){localAction('lpPick'+selectedMod);return}
    sub='';equip(u);return
   }
  }
@@ -828,6 +833,7 @@ $('panel').oninput=e=>{
  Radio.level(settings.music,settings.fx);save()
 }
 function keydown(e){
+ if(sub==='localPick'&&!draftKeyboard()){e.preventDefault();return}
  if(sub==='lobby'&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&lobbyKey(e))return
  if(sub==='capture'){
   e.preventDefault()
@@ -850,7 +856,7 @@ function keydown(e){
  if(e.target.tagName==='INPUT'&&!['ArrowUp','ArrowDown'].includes(k))return
  Radio.init();heard=true
  if(sub){
-  if(['draft'].includes(sub)&&/^Digit[123]$/.test(k)&&!e.repeat){e.preventDefault();action('pick'+(Number(k.slice(-1))-1));return}
+  if(['draft','localPick'].includes(sub)&&/^Digit[123]$/.test(k)&&!e.repeat){e.preventDefault();action('pick'+(Number(k.slice(-1))-1));return}
   if(sub==='results'&&k==='Enter'&&!e.repeat){e.preventDefault();action('compare');return}
   if(k==='Enter'&&sub==='over'&&e.target===document.body){e.preventDefault();action('start');return}
   if(k.startsWith('Arrow')){
@@ -920,7 +926,7 @@ function animate(now){
    const near=G.nav?clamp(1-dist(G.nav.p,G.p)/580,0,1):0
    const objective=G.progress===G.quota?1:.32*G.progress/G.quota+.42*near+(G.nav?.kind==='SHOOT'&&G.locked?.25:0)
    Radio.thrust(G.v/G.base,G.burn,G.danger,G.race?raceMix(G,near):objective)
-   if(touch)for(let [id,cd,name] of [['gear',G.gearCD,'Gear ×'+G.charges],['bomb',G.bombCD,'Bomb'],['turn',G.turnCD,'Turn'],['roll',G.rollCD,'Roll'],['parry',G.parryCD,'Parry']]){
+   if(touch)for(let [id,cd,name] of [['gear',G.gearCD,'Gear ×'+G.charges],['bomb',G.bombCD,'Bomb'],...settings.manualSteer?[]:[['turn',G.turnCD,'Turn']],['roll',G.rollCD,'Roll'],['parry',G.parryCD,'Parry']]){
     $(id).textContent=id==='gear'&&G.dewCharge?'CHG':id==='gear'&&G.kitTime>0?equipmentName(true)+' '+G.kitTime.toFixed(1)+'s':cd?((id==='gear'||id==='bomb')?(id==='gear'?'G×'+G.charges:'B')+' '+Math.ceil(cd)+'s':cd.toFixed(cd<2?1:0)+'s'):name;$(id).classList.toggle('wait',!!cd)
    }
   }
@@ -940,7 +946,7 @@ setInterval(()=>{$('unlock').hidden=!Radio.blocked},500)
 // Local lobby for two to four pilots. Each pilot joins with their own device
 // and drives their own card: a controller with A, the keyboard with Enter. Seats remember devices
 // between matches. dev: null = open seat, -1 = keyboard, n = gamepad index.
-const lobbyState={rule:0,bestOf:5,vertical:false,jets:[settings.jet,0,2,1],seats:[0,1,2,3].map(()=>({dev:null,row:0,ready:false})),launchAt:0}
+const lobbyState={rule:0,about:false,bestOf:5,vertical:false,jets:[settings.jet,0,2,1],seats:[0,1,2,3].map(()=>({dev:null,row:0,ready:false})),launchAt:0}
 const joinedSeats=()=>lobbyState.seats.map((x,k)=>x.dev!=null?k:-1).filter(k=>k>=0)
 const KB=-1
 // Seats hold null (open), KB, a gamepad index, or 'deck': the Steam Deck's
@@ -956,6 +962,18 @@ function seatPad(seats,k){
  }
  return Pads.byIndex(x.dev)||undefined
 }
+// While a pilot drafts, only their device drives the upgrade bay. draftOwner
+// gives their controller, null when they fly with the keyboard, and
+// undefined outside a draft. The keyboard works only for its own pilot, or
+// for anyone when no pilot flies with it.
+function draftOwner(){
+ if(sub!=='localPick'||!mp?.seats)return undefined
+ return seatPad(mp.seats,mp.players[mp.active].id)??null
+}
+function draftKeyboard(){
+ const seats=mp?.seats
+ return !seats||seats[mp.players[mp.active].id]?.dev===KB||!seats.some(x=>x.dev===KB)
+}
 function seatOf(r){
  const seats=lobbyState.seats
  let k=seats.findIndex(x=>x.dev===r.index)
@@ -965,8 +983,17 @@ function seatOf(r){
 }
 const joinKey=r=>Pads.deckMember(r)&&!lobbyState.seats.some(x=>x.dev==='deck')?'deck':r.index
 const paintNames=['Body','Stripe','Panels']
-const ruleNotes=['Share targets and the clock. Bomb a red repair pad to revive a wingman. Pick individual upgrades after each stage.','First to five round wins. Last pilot flying takes the round.','Best of five. One life per round.','First to five wins. Every pilot drafts an upgrade each round.','First across the exit or last jet flying wins. Weapons live.','']
-const ruleNote=s=>s.rule===COMEBACK?'Best of '+s.bestOf+'. Whoever loses a round drafts an upgrade, so the trailing pilot keeps getting stronger.':ruleNotes[s.rule]
+// Each mode has a one-line summary under the rules and a longer description
+// that opens when the selected rule is clicked again, or with L3 or I.
+const ruleInfo=[
+ ['Co-op campaign','Fly the campaign together in one shared world. Share targets and the clock, and pick your own upgrades after each stage. Bomb a red repair pad to bring back a downed wingman. The wing is lost only when every pilot is down.'],
+ ['First to five round wins','Every round is a fresh dogfight in a new arena. The last pilot flying takes the round, or the most hull left when the two-minute clock runs out. Everyone starts each round repaired and rearmed. First to five round wins takes the match.'],
+ ['Best of five, one life a round','A shorter match: first to three round wins. You get one life per round, and a downed pilot watches whoever shot them down until the round ends. No upgrades, just flying.'],
+ ['Everyone upgrades every round','First to five round wins. After every round each pilot drafts an upgrade in the upgrade bay, so loadouts build up as the match goes on.'],
+ ['One race, weapons live','A single race through a course with weapons live. First across the exit wins, or the last jet still flying.'],
+ ['The round loser drafts an upgrade','Whoever loses a round drafts an upgrade in the upgrade bay, so a pilot who falls behind keeps getting stronger. LT and RT pick best of 3, 5 or 7.']]
+const ruleTabs=['First to five',...rules.slice(2)]
+const ruleNote=s=>s.rule===COMEBACK?'Best of '+s.bestOf+'. '+ruleInfo[COMEBACK][1]:ruleInfo[s.rule][1]
 const glyph=t=>'<kbd class="glyph">'+t+'</kbd>'
 function paintRows(i,slot){
  const kit=paintFor(i,slot)||[5,1,8]
@@ -1121,14 +1148,16 @@ function lobby(note=''){
   '<div class="opt"><span>'+glyph('View')+' Screen</span>'+row(n>2?['T split','E split']:['Top / bottom','Side by side'],'Split',+s.vertical)+'</div>'
  panel('lobby',(s.rule?'Local multiplayer  /  Competitive':'Local multiplayer  /  Co-op campaign')+'  /  '+max(n,1)+' of '+MAXP+' pilots',s.rule?'Dogfight':'Wingman',
  '<div class="lobby">'+
- '<div class="lobbyTop">'+(s.rule?'<div class="opt"><span>'+glyph('LB')+glyph('RB')+' Rules</span>'+row(['First to five',...rules.slice(2)],'Rule',s.rule-1)+'</div>':'')+
+ '<div class="lobbyTop">'+(s.rule?'<div class="opt"><span>'+glyph('LB')+glyph('RB')+' Rules</span>'+row(ruleTabs,'Rule',s.rule-1)+'</div>':'')+
  (s.rule===COMEBACK?'<div class="opt"><span>'+glyph('LT')+glyph('RT')+' Rounds</span>'+row(bestOfChoices.map(n=>'Best of '+n),'Best',bestOfChoices.indexOf(s.bestOf))+'</div>':'')+
  screen+
- '<p>'+ruleNote(s)+'</p></div>'+
+ '<div class="ruleLine"><b>'+ruleInfo[s.rule][0]+'</b><span>'+(s.about?'Click the rule or press ':'Details: click the selected rule or press ')+glyph(padActive?'L3':'I')+(s.about?' to close':'')+'</span></div>'+
+ (s.about?'<div class="ruleAbout" role="note"><b>'+(s.rule?ruleTabs[s.rule-1]:'Wingman')+'</b><p>'+ruleNote(s)+'</p></div>':'')+
+ '</div>'+
  lobbySeats()+
  '<div class="lobbyBar"><div class="status">'+lobbyStatus(note)+'</div>'+btn('Launch','lpGo',true)+btn('Back','back')+'</div>'+
  '<div class="lobbyHints"><span>'+glyph('A')+' Join / Ready</span><span>'+glyph('↕')+' Row</span><span>'+glyph('↔')+' Change</span><span>'+glyph('B')+' Unready / Leave</span><span>'+glyph('X')+' Stock paint</span><span>'+glyph('Y')+' Stats / kit</span>'+
- '<span class="kb">Keyboard '+glyph('WASD')+glyph('Enter')+glyph('Esc')+glyph('R')+' paint'+(s.rule?' '+glyph('Q')+glyph('E')+' rules':'')+(s.rule===COMEBACK?' '+glyph('Z')+glyph('C')+' rounds':'')+' '+glyph('V')+' screen '+glyph('F')+' stats</span></div>'+
+ '<span class="kb">Keyboard '+glyph('WASD')+glyph('Enter')+glyph('Esc')+glyph('R')+' paint'+(s.rule?' '+glyph('Q')+glyph('E')+' rules':'')+(s.rule===COMEBACK?' '+glyph('Z')+glyph('C')+' rounds':'')+' '+glyph('V')+' screen '+glyph('F')+' stats '+glyph('I')+' rules</span></div>'+
  '</div>')
  if(document.activeElement?.blur&&document.activeElement!==document.body)document.activeElement.blur()
  drawHangar(performance.now(),true)
@@ -1154,6 +1183,7 @@ function lobbyInput(k,c,r){
   else s.seats[k]={dev:null,row:0,ready:false}
   sfx('tick');lobby();return
  }
+ if(c.l3){s.about=!s.about;sfx('tick');lobby();return}
  if((c.lb||c.rb)&&s.rule){
   s.rule=(s.rule-1+(c.rb?1:4))%5+1;s.launchAt=0;s.seats.forEach(x=>x.ready=false)
   sfx('tick');lobby();return
@@ -1204,7 +1234,7 @@ function lobbyPoll(now){
  for(const r of [...Pads.list].sort((a,b)=>a.virtual-b.virtual)){
   const step=padStep(r,now)
   if(!r.freshAny&&!step)continue
-  const f=r.fresh,c={step,a:f[0]||f[9],b:f[1],x:f[2],y:f[3],lb:f[4],rb:f[5],lt:f[6],rt:f[7],view:f[8]}
+  const f=r.fresh,c={step,a:f[0]||f[9],b:f[1],x:f[2],y:f[3],lb:f[4],rb:f[5],lt:f[6],rt:f[7],view:f[8],l3:f[10]}
   if(r.virtual){lobbyQueue.push({at:now,r,c});continue}
   lobbyInput(seatOf(r),c,r)
   if(sub!=='lobby'){lobbyQueue.length=0;return}
@@ -1218,7 +1248,7 @@ function lobbyPoll(now){
 }
 function lobbyKey(e){
  const k=e.code,steps={ArrowUp:-1,KeyW:-1,ArrowDown:1,KeyS:1,ArrowLeft:-2,KeyA:-2,ArrowRight:2,KeyD:2}
- const c={step:steps[k]||0,a:k==='Enter'||k==='Space',b:k==='Escape'||k==='Backspace',x:k==='KeyR',y:k==='KeyF'||k==='Tab',lb:k==='KeyQ',rb:k==='KeyE',lt:k==='KeyZ',rt:k==='KeyC',view:k==='KeyV'}
+ const c={step:steps[k]||0,a:k==='Enter'||k==='Space',b:k==='Escape'||k==='Backspace',x:k==='KeyR',y:k==='KeyF'||k==='Tab',lb:k==='KeyQ',rb:k==='KeyE',lt:k==='KeyZ',rt:k==='KeyC',view:k==='KeyV',l3:k==='KeyI'}
  if(!Object.values(c).some(Boolean))return false
  e.preventDefault()
  if(e.repeat&&!c.step)return true
@@ -1313,8 +1343,9 @@ function localScore(){
 }
 function localDraft(){
  const m=mp,p=m.players[m.drafters?m.drafters[m.pick]:m.pick]
- seat(p);mode='paused';m.choices=drawChoices()
- panel('localPick',rules[m.rule]+' / '+p.r.jet.name,pilotName(p)+' upgrade',m.choices.map((u,i)=>'<p>'+btn(u[0],'lpPick'+i)+' '+u[2]+'</p>').join('')+actions(btn('Skip','lpPick9')),true,false)
+ seat(p);mode='paused';m.choices=draft=drawChoices();selectedMod=0
+ const left=m.drafters?m.drafters.length-m.pick:0
+ showDraft({eyebrow:rules[m.rule]+'   /   Round '+m.round+'   /   '+pilotName(p)+(left>1?'   /   '+(left-1)+' more to draft':''),title:pilotName(p)+' upgrade bay'})
 }
 function localAction(id){
  const s=lobbyState,n=+id.slice(-1),scroll=$('overlay').scrollTop
@@ -1334,7 +1365,11 @@ function localAction(id){
   return
  }
  if(id.startsWith('lpBest')){s.bestOf=bestOfChoices[n];s.launchAt=0;s.seats.forEach(x=>x.ready=false)}
- if(id.startsWith('lpRule')){s.rule=n+1;s.launchAt=0;s.seats.forEach(x=>x.ready=false)}
+ if(id.startsWith('lpRule')){
+  // Clicking the selected rule again opens or closes its description.
+  if(s.rule===n+1)s.about=!s.about
+  else{s.rule=n+1;s.launchAt=0;s.seats.forEach(x=>x.ready=false)}
+ }
  if(id.startsWith('lpSplit'))s.vertical=!!n
  let m
  if((m=id.match(/^lpInfo(\d)$/))){const seat=s.seats[+m[1]];seat.info=!seat.info;lobby();$('overlay').scrollTop=scroll;return}

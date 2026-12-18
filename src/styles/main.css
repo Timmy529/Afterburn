@@ -507,6 +507,13 @@ footer{letter-spacing:0}
 .seats.n4 .specsheet{padding:4px 8px}
 .seats.n4 .specsheet div{grid-template-columns:62px 1fr 48px;gap:4px;font-size:10px}
 .seats.n4 .seat .flip{right:4px;bottom:4px}
+.lobbyTop{position:relative}
+.ruleLine{flex-basis:100%;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;font:12px LCD;text-transform:uppercase;color:#9fb3da}
+.ruleLine b{font:15px Display;color:var(--cool);letter-spacing:.02em}
+.ruleLine kbd.glyph{font-size:10px;padding:0 4px}
+.ruleAbout{position:absolute;left:0;top:100%;z-index:5;margin-top:6px;max-width:560px;padding:12px 16px;background:#050c22f2;border:1px solid #6fe6ff55;border-left:3px solid var(--cool);box-shadow:0 12px 30px #0009;animation:enter .14s ease-out}
+.ruleAbout b{display:block;font:18px Display;text-transform:uppercase;color:#f2f6ff;margin-bottom:4px}
+.ruleAbout p{display:block!important;margin:0;font:14px/1.45 Body;color:#d4ddf2;text-transform:none}
 .lobbyTop b.grid{font:15px Display;text-transform:uppercase;color:var(--cool);padding:6px 4px}
 .seat.joined{opacity:1;border-color:color-mix(in srgb,var(--seat) 45%,transparent);border-top-color:var(--seat)}
 .seat.isready{box-shadow:0 0 0 2px var(--seat),0 0 26px color-mix(in srgb,var(--seat) 35%,transparent)}
