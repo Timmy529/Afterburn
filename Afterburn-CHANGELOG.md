@@ -2,15 +2,17 @@
 
 Versions 1–38, newest first. These summaries were reconstructed from saved builds and their source changes. Each entry describes that release, including features later changed or removed. Commit dates follow the source history.
 
-## v41 · Arenas, Comeback and per-pilot setup
+## v41 · Four pilots, arenas, Comeback and per-pilot setup
 
 2026-12-18
+
+Local play now takes two to four pilots. The lobby shows a card for each pilot who has joined and one open seat that says Press A to join. Any controller, or Enter on the keyboard, takes the next seat, and the match launches when at least two pilots have joined and all of them are ready. Each pilot gets their own window. Two pilots split top/bottom or side by side. Three use the same choice: top/bottom becomes a T split with P1 across the top, and side by side an E split with P1 down the left. Four get a 2 × 2 grid. A downed pilot watches whoever shot them down until the round ends. Dogfight rules work for any number: the last pilot flying wins the round, every pilot has a score on the round card, and in Comeback every pilot who lost the round drafts. In Wingman all pilots share one world, enemies get tougher for each extra pilot, and the wing is only lost when everyone is down.
 
 Dogfight arenas now have cover. Each round rotates through four mirrored layouts: Canyon lanes, with long walls, slots and girders between lanes; Skyway grid, with city blocks, streets and skyways; Gate circuit, with a square of gates around a bunker cross under an overhead frame and a rotor; and Spire forest, with thin spires and girders around an open duel circle. Cover blocks flight, guns, missiles and locks, and both run-in lanes stay clear. A new Comeback rule is best of 3, 5 or 7, and the pilot who loses a round drafts an upgrade. A knockout now plays out in slow motion. The downed pilot's half turns red and names who shot them down and with what. The round card shows the score with pips, hull left, damage dealt, gun and missile hits, upgrades, the next arena and who drafts next.
 
 The quick turn is now a slower half loop with a half roll. The jet pitches through 180 degrees, is inverted over the top, and rolls upright on the reverse heading. It checks the loop's path first. Near a ceiling, structure or rotor it loops downward instead, and with no room either way it falls back to the flat turn.
 
-In the lobby, Y (F on the keyboard) flips a pilot's card from the 3D model to a spec sheet, and the kit line opens up into full armament details. Each pilot has their own HUD colors, with Primary, Secondary and Highlights chosen on that seat's HUD page, and their own controller layout. Change it from the Controls row on their card or in Settings > Controls under Gamepad P1 and Gamepad P2. P2 follows P1 until it is changed.
+In the lobby, Y (F on the keyboard) flips a pilot's card from the 3D model to a spec sheet, and the kit line opens up into full armament details. Each pilot has their own HUD colors, with Primary, Secondary and Highlights chosen on that seat's HUD page, and their own controller layout. Change it from the Controls row on their card or in Settings > Controls under Pad P1 to Pad P4. P2 to P4 follow P1 until changed.
 
 ## v40 · Deck polish and developer updates
 

@@ -116,7 +116,7 @@ const presets=[
 ].map(([name,id,weapon,hp,fuel,speed,boost,handling,agility,rack,power,desc],i)=>({i,name,id,weapon,hp,fuel,speed,boost,handling,agility,rack,power,desc}))
 // Name, primary, secondary, menu shadow
 const themes=[['Red',0xff6678,0xff475f,0xb50b3b],['Blue',0x32f5ff,0x409aff,0x246aff],['Green',0x76fa9a,0x51ed83,0x0aba76],['Purple',0xd79cff,0xcb85ff,0x6638ff],['Orange',0xffac57,0xff9635,0xec4814],['Gray',0xc6cfdb,0xb0b9c7,0x616c80]]
-// Local 2P draws each half of the screen in that pilot's own HUD palette:
+// Local multiplayer draws each window in that pilot's own HUD palette:
 // [primary, secondary, highlight], the same three choices as Settings.
 let hudOverride=null
 const uiTheme=()=>hudOverride?hudOverride[0]:settings.theme,uiAccent=()=>hudOverride?hudOverride[1]:settings.accent

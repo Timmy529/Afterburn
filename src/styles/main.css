@@ -480,6 +480,34 @@ footer{letter-spacing:0}
 .seats{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:clamp(8px,1.4vw,18px)}
 .versus{align-self:center;font:clamp(28px,5vh,52px) Race;color:#7c8bb0;text-shadow:2px 2px #070b1d}
 .seat{--seat:#54edff;position:relative;display:flex;flex-direction:column;gap:clamp(4px,.9vh,9px);padding:clamp(10px,1.6vh,16px) clamp(10px,1.2vw,16px);background:repeating-linear-gradient(0deg,#111c37 0 2px,#13203d 2px 4px);border:1px solid #6b81ae55;border-top:4px solid #6b81ae;opacity:.82;transition:opacity .15s,border-color .15s}
+.seats.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seats.n4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.seats.n3 .seat,.seats.n4 .seat{min-width:0}
+.seats.n3 .lpView,.seats.n4 .lpView{max-width:100%}
+.seats.n4 .seat .stage small{font-size:11px}
+#panel:has(.seats.n3),#panel:has(.seats.n4){width:min(1240px,100%)}
+#panel:has(.seats.n4) .lobbyTop{flex-wrap:wrap}
+.seat.open{border-style:dashed;border-top-style:solid;justify-content:flex-start}
+.seat.open .join{flex:1;align-content:center;padding:20px 0}
+.seat.open .plus{font:clamp(54px,10vh,96px)/1 Race;font-style:normal;color:var(--seat);opacity:.8}
+.seats.n3 .seat,.seats.n4 .seat{padding:8px 8px;gap:3px}
+.seats.n4 .specsheet div{line-height:1.1}
+.seats.n3 .lrow,.seats.n4 .lrow{min-height:0}
+.seats.n3 .lrow,.seats.n4 .lrow{grid-template-columns:52px 22px 1fr 22px;gap:3px;padding:2px 3px}
+.seats.n3 .jetrow,.seats.n4 .jetrow{grid-template-columns:22px 1fr 22px}
+.seats.n3 .ctlrow,.seats.n4 .ctlrow{grid-template-columns:52px 1fr}
+.seats.n3 .lrow>span,.seats.n4 .lrow>span{font-size:11px}
+.seats.n3 .lrow>b,.seats.n4 .lrow>b,.seats.n3 .hudEdit,.seats.n4 .hudEdit,.seats.n3 .ctl,.seats.n4 .ctl{font-size:13px;gap:5px}
+.seats.n4 .lrow>b i,.seats.n4 .hudEdit i.duo{width:18px}
+.seats.n3 .hudEdit small,.seats.n4 .hudEdit small,.seats.n4 .ctl small{display:none}
+.seats.n4 .bars{grid-template-columns:1fr;gap:2px}
+.seats.n4 .bars div{grid-template-columns:62px 1fr}
+.seats.n3 .seat .kit,.seats.n4 .seat .kit{font-size:10px}
+.seats.n4 .seat .dev{font-size:11px}
+.seats.n4 .specsheet{padding:4px 8px}
+.seats.n4 .specsheet div{grid-template-columns:62px 1fr 48px;gap:4px;font-size:10px}
+.seats.n4 .seat .flip{right:4px;bottom:4px}
+.lobbyTop b.grid{font:15px Display;text-transform:uppercase;color:var(--cool);padding:6px 4px}
 .seat.joined{opacity:1;border-color:color-mix(in srgb,var(--seat) 45%,transparent);border-top-color:var(--seat)}
 .seat.isready{box-shadow:0 0 0 2px var(--seat),0 0 26px color-mix(in srgb,var(--seat) 35%,transparent)}
 .seat header{display:flex;align-items:center;gap:10px}
@@ -578,6 +606,7 @@ footer{letter-spacing:0}
  .arms small{-webkit-line-clamp:1}
  .specsheet p{display:none}
  .ready{padding:4px}
+ .seats.n3 .stage canvas,.seats.n4 .stage canvas,.seats.n3 .specsheet,.seats.n4 .specsheet{height:clamp(80px,12vh,140px)}
 }
 @media(max-height:620px){
  .seat .stage canvas,.specsheet{height:15vh}
@@ -588,6 +617,10 @@ footer{letter-spacing:0}
 
 /* Local 2P round card. */
 #panel:has(.roundCard){width:min(980px,100%)}
+#panel:has(.rcards.n3),#panel:has(.rcards.n4){width:min(1180px,100%)}
+.rcards.n3{grid-template-columns:repeat(3,1fr)}
+.rcards.n4{grid-template-columns:repeat(4,1fr)}
+.rcards.n4 .rcard header span{display:none}
 .roundCard{display:grid;gap:clamp(8px,1.6vh,16px)}
 .roundCard .reason{font:clamp(15px,2.1vh,19px) LCD;text-transform:uppercase;color:var(--seat);margin:0}
 .rcards{display:grid;grid-template-columns:1fr auto 1fr;gap:clamp(10px,1.6vw,20px);align-items:stretch}

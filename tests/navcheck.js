@@ -29,7 +29,7 @@ assert.notEqual(lobbyState.jets[1],jet)
 hit(13,two);assert.equal(lobbyState.seats[1].row,1)
 hit(15,two);assert(settings.wingPaint[lobbyState.jets[1]])
 press(phys,virt,two)
-assert(lobbyState.seats.every(x=>x.ready));assert(lobbyState.launchAt>0)
+assert(joinedSeats().every(k=>lobbyState.seats[k].ready)&&joinedSeats().length===2);assert(lobbyState.launchAt>0)
 hit(1,two);assert(!lobbyState.seats[1].ready);assert.equal(lobbyState.launchAt,0)
 hit(1,two);assert.equal(lobbyState.seats[1].dev,null)
 

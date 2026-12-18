@@ -146,7 +146,7 @@ function beginDraw(){
  ptr=0;lights.length=0
  if(gl){
   gl.viewport(0,0,screen3.width,screen3.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-  gl.uniform1f(loc.scanClock,G.clock);gl.uniform2f(loc.sizeXY,screen3.width,screen3.height);gl.uniform3fv(loc.surge,rgb(G.hurt>0?0xff0055:theme()).map(v=>v*(G.burn*.54+G.impact+G.driftT*.4)));gl.uniform4f(loc.lens,2*cam.f/aspect,2*cam.f,1-2*cam.cy,0);gl.uniform2f(loc.size,screen3.width,screen3.height)
+  gl.uniform1f(loc.scanClock,G.clock);gl.uniform2f(loc.sizeXY,screen3.width,screen3.height);gl.uniform3fv(loc.surge,rgb(G.hurt>0?0xff0055:theme()).map(v=>v*(G.burn*.54+G.impact+G.driftT*.4)));gl.uniform4f(loc.lens,2*cam.f*screen3.height/screen3.width,2*cam.f,1-2*cam.cy,0);gl.uniform2f(loc.size,screen3.width,screen3.height)
   gl.uniform3fv(loc.fog,rgb(palette.fog));gl.uniform3fv(loc.lamps,rgb(palette.win));gl.uniform1f(loc.retro,settings.retro?1:0)
  }else beginSoftware()
 }
@@ -677,10 +677,8 @@ function render(){
  if(g.radarShot)radarTrail(g)
  for(let m of g.marks)if(!m.check&&(!g.race||abs(m.p[2]-g.p[2])<1250))objective(m)
  for(let e of g.foes)if(e.pilot==null)enemy(e)
- if(mp&&g.partner){
-  const mate=mp.players[g.partner.pilot]
-  aircraft(mate.g.p,fighterPose(mate.g),mate.r.jet.i,livery(mate.r.jet.i,mate.id),mate.g.sweep,1,false,mate.proxy.hit>0)
- }
+ if(mp&&g.mates)for(const mate of g.mates)if(!mate.down)
+  aircraft(mate.g.p,fighterPose(mate.g),mate.r.jet.i,livery(mate.r.jet.i,mate.seat),mate.g.sweep,1,false,mate.proxy.hit>0)
  effects3D()
  ceilingMesh(g)
  flush()

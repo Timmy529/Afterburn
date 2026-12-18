@@ -698,7 +698,7 @@ function recordWake(g,e){
 
 function startInterceptors(g,foe){
  g.squad=[];planDuels(g)
- const count=min(T.jetMax,T.firstJet+(mp?.coop?1:0)+floor((g.level+1)/4)+(T.firstJet?1:0),5)
+ const count=min(T.jetMax,T.firstJet+(mp?.coop?min(2,mp.players.length-1):0)+floor((g.level+1)/4)+(T.firstJet?1:0),5)
  for(let i=0;i<count;i++){
   const e=foe('Jet',[0,100,-700],i+1)
   Object.assign(e,{interceptor:true,finish:true,hp:0,wake:[],bank:0,flame:0,wave:0,

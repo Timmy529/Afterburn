@@ -44,13 +44,19 @@ function checkBinds(b){
 }
 if(!checkBinds(settings.binds))settings.binds=[0,1,2].map(defaultsFor)
 if(!checkAxes(settings.axes))settings.axes=[1,2,3,4]
-// Player 2 keeps its own controller layout. Until it is edited it follows P1,
-// which also flies solo, so existing setups carry over to both seats.
-if(settings.pad2!=null&&!(checkPad(settings.pad2.binds)&&checkAxes(settings.pad2.axes)))settings.pad2=null
-const padProfile=player=>player&&settings.pad2?settings.pad2:{binds:settings.binds[2],axes:settings.axes}
+// P2 to P4 keep their own controller layouts. Until one is edited it follows
+// P1, which also flies solo, so an existing setup carries over to every seat.
+{
+ const ok=v=>v&&checkPad(v.binds)&&checkAxes(v.axes)
+ const old=Array.isArray(settings.padSeats)?settings.padSeats:[null,settings.pad2]
+ settings.padSeats=[0,1,2,3].map(k=>k&&ok(old[k])?old[k]:null)
+ delete settings.pad2
+}
+const padProfile=player=>player&&settings.padSeats[player]||{binds:settings.binds[2],axes:settings.axes}
+const padFollows=player=>!!player&&!settings.padSeats[player]
 function ownPad(player){
  if(!player)return padProfile(0)
- return settings.pad2??={binds:settings.binds[2].slice(),axes:settings.axes.slice()}
+ return settings.padSeats[player]??={binds:settings.binds[2].slice(),axes:settings.axes.slice()}
 }
 const axisName=i=>axisNames[abs(settings.axes[i])-1]+(settings.axes[i]<0?' INV':'')
 const padName=i=>padNames[i]||'P'+(i+1)

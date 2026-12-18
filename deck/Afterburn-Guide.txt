@@ -13,38 +13,45 @@ points. The F-22 unlocks at 1,000,000. Old unlocks stay with your profile.
 Each jet has a fixed ability with three upgrades for the current run.
 To leave the game, choose Quit on the main menu.
 
-LOCAL 2P
+LOCAL 2-4P
 Choose Wingman on the main menu for co-op or Dogfight for competitive play.
-Each pilot joins on the lobby screen with their own device: press A on a
-controller, or Enter on the keyboard. The controller that opened the
-lobby takes P1. Each pilot then drives their own card. Up and down pick a
-row, left and right change the jet or paint, A readies up and B unreadies
-or leaves the seat. X restores stock paint. LB and RB change the Dogfight
-rules and View switches top/bottom or side-by-side. Y flips your card
-between the 3D model and a spec sheet with your full armament. The HUD
-row picks your own HUD color: left and right change it, A opens all three
-color choices. The Controls row opens your own controller layout. The
-match launches when both pilots are ready. Keyboard: WASD or arrows,
-Enter, Esc, R for paint, Q and E for rules, Z and C for Comeback rounds,
-F for stats and V for the screen. Seats stay assigned
-between matches. The Deck's own controls keep their seat when another
-controller connects, even if Steam reorders its controllers.
-Either pilot can pause. If a controller disconnects, the
-match pauses. Press a button on another controller and resume.
-Both pilots share the music. P1 uses the solo hangar paint and the solo
-controller layout. P2's layout follows P1 until you change it.
+Two to four pilots join on the lobby screen, each with their own device:
+press A on a controller, or Enter on the keyboard, and the open seat card
+becomes yours. The controller that opened the lobby takes P1. Each pilot
+then drives their own card. Up and down pick a row, left and right change
+the jet or paint, A readies up and B unreadies or leaves the seat. X
+restores stock paint. LB and RB change the Dogfight rules. Y flips your
+card between the 3D model and a spec sheet with your full armament. The
+HUD row picks your own HUD color: left and right change it, A opens all
+three color choices. The Controls row opens your own controller layout.
+The match launches when at least two pilots have joined and all are ready.
+Keyboard: WASD or arrows, Enter, Esc, R for paint, Q and E for rules, Z
+and C for Comeback rounds, F for stats and V for the screen.
+
+SCREEN SPLITS
+View picks the split. Two pilots: top/bottom or side by side. Three
+pilots: T split (P1 across the top, P2 and P3 below) or E split (P1 down
+the left, P2 and P3 stacked on the right). Four pilots: a 2 x 2 grid.
+
+Seats stay assigned between matches. The Deck's own controls keep their
+seat when another controller connects, even if Steam reorders its
+controllers. Any pilot can pause. If a controller disconnects, the match
+pauses. Press a button on another controller and resume. All pilots share
+the music. P1 uses the solo hangar paint and the solo controller layout.
+P2 to P4 follow P1's layout until you change theirs.
 
 Wingman uses unlocked fighters and shares targets, repair pads and time.
 One pilot reaching the exit clears a stage. Bomb a red repair pad to bring
-a lost wingman back. Bomb the main site to resupply and revive both.
+a lost wingman back. Bomb the main site to resupply and revive everyone.
 Boss stages are 3, 6, 9 and so on. Each pilot picks upgrades separately.
 Local matches do not change career points.
 
 Dogfight unlocks all aircraft. Dogfight and Arms race are first to five.
-Arms race gives both pilots a draft between rounds. Elimination is best
+Arms race gives every pilot a draft between rounds. Elimination is best
 of five. Comeback is best of 3, 5 or 7 (LT and RT), and only the pilot
-who lost the round drafts an upgrade. Arena rounds last up to two
-minutes, then the higher fraction of hull wins. Combat race ends at the
+who lost the round drafts an upgrade. The last pilot flying wins the
+round. Arena rounds last up to two minutes, then the highest fraction of
+hull wins. Combat race ends at the
 exit or with the last jet flying. Arenas rotate each round between
 Canyon lanes, Skyway grid, Gate circuit and Spire forest. Walls, girders
 and spires block shots, missiles and locks, so use them as cover.

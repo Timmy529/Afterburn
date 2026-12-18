@@ -1,22 +1,32 @@
-// Local Dogfight arenas. Every layout is point-symmetric through the centre,
-// so both spawns (z = -430 and z = +430, facing inward) see the same cover.
-// Pieces are axis-aligned boxes in g.solids: they block flight, guns,
-// missiles and locks like any other structure.
+// Local Dogfight arenas. Layouts are point-symmetric through the centre.
+// Pilots spawn evenly around a 430 m circle facing inward, and every run-in
+// corridor stays open. Pieces are axis-aligned boxes in g.solids: they block
+// flight, guns, missiles and locks like any other structure.
 const arenaNames=['Canyon lanes','Skyway grid','Gate circuit','Spire forest']
-function arenaLayout(g,rnd,which){
+// Spawn i of n: P1 at z = -430, the rest spaced evenly around the circle,
+// each nudged 28 m sideways so pilots never meet exactly head-on.
+function arenaStart(i,n){
+ const a=PI+i*TAU/n,dx=sin(a),dz=cos(a)
+ const p=[dx*430+dz*28,149,dz*430-dx*28]
+ return {p,f:unit([-p[0],0,-p[2]])}
+}
+function arenaLayout(g,rnd,which,n=2){
  const list=g.solids,rock=g.biome===2
- const clearOfSpawns=(p,s)=>[-1,1].every(sign=>{
-  // Keep the run-in corridor open: the countdown flies each pilot in along x = ±28.
-  // Pieces can sit above or below the run-in height (149) but never across it.
-  const z1=sign*800,lo=min(0,z1),hi=max(0,z1)
-  return abs(p[0])-s[0]>70||p[2]+s[2]<lo||p[2]-s[2]>hi||p[1]+s[1]<125||p[1]-s[1]>175
+ // Each run-in, from the countdown start through the centre, stays open.
+ // Pieces can sit above or below the run-in height (149) but never across it.
+ const paths=Array.from({length:n},(_,i)=>{
+  const {p,f}=arenaStart(i,n),pts=[]
+  for(let t=-380;t<=470;t+=14)pts.push(move(p,f,t))
+  return pts
  })
+ const clearOfSpawns=(p,s)=>p[1]+s[1]<125||p[1]-s[1]>175||paths.every(pts=>pts.every(q=>abs(q[0]-p[0])>=s[0]+50||abs(q[2]-p[2])>=s[2]+50))
  const inside=(p,s)=>hypot(abs(p[0])+s[0]*.5,abs(p[2])+s[2]*.5)<1260
  const place=(p,s,kind,id=0,force=false)=>{
-  if(!force&&(!inside(p,s)||!clearOfSpawns(p,s)))return false
+  const twin=[-p[0],p[1],-p[2]],mirrored=hypot(p[0],p[2])>1
+  if(!force&&(!inside(p,s)||!clearOfSpawns(p,s)||mirrored&&!clearOfSpawns(twin,s)))return false
   const t=rnd()
   list.push({p,s,size:hypot(...s)+30,t,id,kind,arena:true})
-  if(hypot(p[0],p[2])>1)list.push({p:[-p[0],p[1],-p[2]],s:s.slice(),size:hypot(...s)+30,t,id,kind,arena:true})
+  if(mirrored)list.push({p:twin,s:s.slice(),size:hypot(...s)+30,t,id,kind,arena:true})
   return true
  }
  const column=(x,z,w,h,id)=>place([x,h/2,z],[w,h/2,w],rock?'rock':'tower',id)
