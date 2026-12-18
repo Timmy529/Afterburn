@@ -58,6 +58,33 @@ let heard=false
 $('playMusic').onclick=()=>{Radio.init();if(heard)Radio.toggle();else heard=true;showMusic()}
 $('skip').innerHTML=icon('skip')
 $('skip').onclick=()=>{Radio.init();heard=true;if(!Radio.playing)Radio.toggle();if(Radio.idx===4)Radio.menu(2);else Radio.select(Radio.idx===Radio.menuId?0:Radio.idx+1);showMusic()}
+// Updates. On Steam Deck the launcher installs newer GitHub releases in the
+// background and leaves update-status.js beside the game file. The new file
+// is already in place, so a reload starts the new version with the same saves.
+const BUILD={version:document.querySelector?.('meta[name="afterburn-version"]')?.content||''}
+const newerVersion=(a,b)=>{
+ a=String(a).split('.').map(Number);b=String(b).split('.').map(Number)
+ for(let i=0;i<max(a.length,b.length);i++)if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0)
+ return false
+}
+let updateReady=''
+window.afterburnUpdate=info=>{
+ if(!info||!newerVersion(info.version,BUILD.version)||updateReady===info.version)return
+ updateReady=info.version;$('update').hidden=false
+ $('update').innerHTML='<b>Update ready</b> v'+info.version+'<span class="padonly"> &nbsp;[Y]</span><span class="keyonly"> &nbsp;[U]</span> Restart now'
+}
+function checkUpdate(){
+ if(location.protocol!=='file:'||updateReady)return
+ const s=document.createElement('script');s.src='update-status.js'
+ s.onload=s.onerror=()=>s.remove();document.head.appendChild(s)
+}
+function applyUpdate(){
+ if(!updateReady||mode!=='home'||sub)return
+ save();location.reload()
+}
+$('update').onclick=applyUpdate
+$('version').textContent=BUILD.version&&BUILD.version!=='{{version}}'?'v'+BUILD.version:''
+if(location.protocol==='file:'){setTimeout(checkUpdate,3000);setInterval(()=>{if(mode==='home')checkUpdate()},15000)}
 function fullScreen(){
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})
@@ -725,7 +752,8 @@ function keydown(e){
  if(mode==='home'){
   if(['ArrowUp','KeyW','ArrowDown','KeyS'].includes(k)){
    e.preventDefault();focusMenu(active+(k==='KeyW'||k==='ArrowUp'?-1:1));menuButtons[active].focus({preventScroll:true})
-  }else if((k==='Enter'||k==='Space')&&!e.repeat&&!e.target.closest('footer')){e.preventDefault();choose(active)}
+  }else if((k==='Enter'||k==='Space')&&!e.repeat&&!e.target.closest('footer')&&e.target.id!=='update'){e.preventDefault();choose(active)}
+  else if(k==='KeyU'&&!e.repeat)applyUpdate()
   return
  }
  if(['play','count'].includes(mode)){

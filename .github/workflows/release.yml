@@ -1,0 +1,61 @@
+# Publishes a release that Steam Deck installs pick up on their next launch.
+# Run it from the Actions tab (Release > Run workflow) after raising the
+# version in package.json, or push a tag such as v40.0.0 that matches it.
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" != tag ] && gh release view "v$version" >/dev/null 2>&1; then
+            echo "::error::v$version is already released. Raise the version in package.json first."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Build and test
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+        env:
+          AFTERBURN_REPO: ${{ github.repository }}
+
+      - name: Release notes
+        run: |
+          major=${VERSION%%.*}
+          awk -v head="## v$major " 'index($0, head) == 1 {on=1; next} on && /^## v/ {exit} on' Afterburn-CHANGELOG.md > notes.md
+          printf '\nSteam Deck: installs from v39 on update themselves when the game starts. For a first install, download Install-Afterburn.sh below and run it in Desktop Mode.\n' >> notes.md
+
+      - name: Publish
+        run: |
+          cd build
+          sha256sum Afterburn.html > Afterburn.html.sha256
+          gh release create "v$VERSION" Afterburn.html Afterburn.html.sha256 Install-Afterburn.sh Afterburn-Art.zip \
+            --title "Afterburn v$VERSION" --notes-file ../notes.md --target "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}

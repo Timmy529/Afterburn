@@ -494,7 +494,8 @@ def run():
     if not browser_available():
         lines.extend(["Before playing, install Chromium, Google Chrome or Microsoft Edge from Discover in Desktop Mode.",""])
     lines.extend(["Return to Gaming Mode. Open Library > Non-Steam > "+title+" and press Play.",
-                  "Leave forced compatibility off."])
+                  "Leave forced compatibility off.",
+                  "Afterburn checks GitHub for updates in the background each time it starts."])
     if backup:
         lines.extend(["","Backup saved in "+str(backup)])
     message("\n".join(lines))

@@ -139,6 +139,7 @@ function padPoll(now){
   if(nav)focusMenu(active+Math.sign(dir))
   if(fresh(0)||fresh(9))choose(active)
   if(fresh(5))$('skip').click()
+  if(fresh(3))applyUpdate()
   if(fresh(2))$('playMusic').click()
  }else if(mode==='play'||mode==='count'){
   const buttons=settings.binds[2],keyFor=k=>buttons[actionIndex(k)]

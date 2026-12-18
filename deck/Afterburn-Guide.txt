@@ -38,6 +38,18 @@ Arms race gives both pilots a draft between rounds. Elimination is best
 of five. Arena rounds last up to two minutes, then the higher fraction
 of hull wins. Combat race ends at the exit or with the last jet flying.
 
+UPDATES
+Each time Afterburn starts, it checks GitHub for a newer release in the
+background. The game keeps loading while it checks. A verified update
+replaces Afterburn.html in the game folder, and your career and settings
+stay the same. When it is ready, the main menu shows UPDATE READY.
+Press Y, press U or click it to restart into the new version. Otherwise
+the update loads on your next launch. The version is in the lower right
+of the main menu. The last version is kept as Afterburn.previous.html.
+Create a file named .no-auto-update in the game folder to turn this off.
+The update log is ~/.local/share/Afterburn/update.log. To update by hand,
+run the launcher from Konsole with --update.
+
 ROTORS
 Climb over or dive below the flat blades. Thread the gaps between the
 upright blades or go around the tips. The central towers are solid.

@@ -541,3 +541,11 @@ footer{letter-spacing:0}
  .lrow{min-height:28px}
  .lobbyTop p{display:none}
 }
+
+/* Update banner on the main menu, shown once the launcher installed a release. */
+#update{justify-self:start;display:flex;align-items:center;gap:8px;margin-top:-4vh;padding:9px 18px;font:15px LCD;color:var(--ink);background:var(--hot);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);animation:readyPulse 1s ease-in-out infinite alternate}
+#update b{font:18px Race;letter-spacing:.03em}
+#update:hover{background:var(--white)}
+#update .padonly,.pad #update .keyonly{display:none}
+.pad #update .padonly{display:inline}
+#version{font-size:12px;color:#8b97b5}
