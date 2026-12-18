@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070916">
 <title>Afterburn</title>
+<meta name="afterburn-version" content="{{version}}"><meta name="afterburn-repo" content="{{repo}}">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%2332f5ff' d='M0 45 22 3h20l4 42H32l-1-10H19l-5 10zm24-21h6l-1-10z'/%3E%3C/svg%3E">
 {{main}}<script>window.OFFLINE_EDITION=false</script>
 </head>
@@ -32,9 +33,10 @@
 <path d="M3 4H25Q24 13 15 15M13 9Q12 20 3 24M39 5H59Q58 20 40 24M82 2Q79 10 73 13M80 6H95Q93 21 74 24M79 12 89 17M110 13H132M153 5Q153 17 146 23M161 6Q166 13 167 23M165 2l3 5M171 1l3 5M185 13H208M222 4l10 5M223 23Q242 22 245 5"/></svg><div></div><i></i><i></i><i></i></div>
 </h1>
 <nav id="menu" aria-label="Main menu"></nav><div id="brief"></div>
+<button id="update" hidden></button>
 </div>
 <footer><div class="jukebox"><button id="playMusic" aria-label="Play music"></button><div class="track"><span id="song"></span><small id="bpm"></small></div><button id="skip" aria-label="Next track"></button></div>
-<div class="hints"><span id="padtip">D-PAD  MOVE &nbsp; [A] SELECT</span><span class="keyhint"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span class="keyhint"><kbd>Enter</kbd> Select</span><button id="full" aria-label="Fullscreen"></button></div></footer>
+<div class="hints"><span id="padtip">D-PAD  MOVE &nbsp; [A] SELECT</span><span class="keyhint"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span class="keyhint"><kbd>Enter</kbd> Select</span><span id="version"></span><button id="full" aria-label="Fullscreen"></button></div></footer>
 </div>
 <section id="flight" hidden aria-label="Flight deck">
 <canvas id="sky"></canvas><canvas id="world"></canvas><canvas id="hud"></canvas>
@@ -61,6 +63,7 @@
 <script src="race.js"></script>
 <script src="terrain.js"></script>
 <script src="overlay.js"></script>
+<script src="pads.js"></script>
 <script src="controller.js"></script>
 <script src="ui.js"></script>
 <script type="text/plain" id="fontLicenses">{{licenses}}</script></body></html>

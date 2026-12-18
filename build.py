@@ -3,6 +3,7 @@ import base64
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -57,6 +58,13 @@ def main():
     (WEB / "game.js").write_bytes(b"".join((game / name).read_bytes() for name in order))
 
     page = (SRC / "index.html").read_bytes()
+    # The launcher's updater reads these to find newer GitHub releases.
+    meta = json.loads((ROOT / "package.json").read_text())
+    version = os.environ.get("AFTERBURN_VERSION") or meta["version"]
+    repo = os.environ.get("AFTERBURN_REPO") or meta.get("repository", "")
+    if not re.fullmatch(r"\d+(\.\d+)*", version) or not re.fullmatch(r"([\w.-]+/[\w.-]+)?", repo):
+        raise ValueError("Check the version and repository in package.json")
+    page = page.replace(b"{{version}}", version.encode()).replace(b"{{repo}}", repo.encode())
     page = page.replace(b"{{licenses}}", (ASSETS / "fonts/LICENSE.txt").read_bytes())
     for name in ("main", "crt"):
         css = (SRC / "styles" / (name + ".css")).read_bytes()

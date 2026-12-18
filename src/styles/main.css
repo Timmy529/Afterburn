@@ -465,3 +465,87 @@ footer{letter-spacing:0}
 .fitCards .card{min-height:104px;justify-content:start}
 .transfer .actions{margin-top:12px}
 @media(max-width:740px){.fitBox{grid-template-columns:1fr}.fitBox .turntable{height:104px}.fitBox canvas{max-width:200px}.fitCards{grid-template-columns:1fr}.fitCards .card{min-height:0}.numbers div{font-size:13px}.numbers b{font-size:12px}.fitRight .switch{font-size:13px}.fitBox{margin-bottom:24px}}
+
+/* Local 2P lobby: one card per pilot, each driven by its own device. */
+#panel:has(.lobby){width:min(1180px,100%)}
+#panel:has(.lobby) .head{padding-bottom:1.2vh;margin-bottom:1.4vh}
+#panel:has(.lobby) h2{font-size:clamp(34px,6.4vh,64px)}
+.lobby{display:grid;gap:clamp(8px,1.6vh,18px)}
+.glyph{font:12px LCD;min-width:24px;min-height:20px;padding:1px 5px;margin:0 3px 0 0;border-color:currentColor;vertical-align:1px;text-transform:uppercase}
+.lobbyTop{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px}
+.lobbyTop .opt{display:flex;align-items:center;gap:12px}
+.lobbyTop .opt>span{font:13px LCD;color:var(--cool);text-transform:uppercase;white-space:nowrap}
+.lobbyTop .switch{font-size:16px;padding:6px 14px}
+.lobbyTop p{flex-basis:100%;font-size:clamp(14px,1.8vh,17px);color:#c3cde2}
+.seats{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:clamp(8px,1.4vw,18px)}
+.versus{align-self:center;font:clamp(28px,5vh,52px) Race;color:#7c8bb0;text-shadow:2px 2px #070b1d}
+.seat{--seat:#54edff;position:relative;display:flex;flex-direction:column;gap:clamp(4px,.9vh,9px);padding:clamp(10px,1.6vh,16px) clamp(10px,1.2vw,16px);background:repeating-linear-gradient(0deg,#111c37 0 2px,#13203d 2px 4px);border:1px solid #6b81ae55;border-top:4px solid #6b81ae;opacity:.82;transition:opacity .15s,border-color .15s}
+.seat.joined{opacity:1;border-color:color-mix(in srgb,var(--seat) 45%,transparent);border-top-color:var(--seat)}
+.seat.isready{box-shadow:0 0 0 2px var(--seat),0 0 26px color-mix(in srgb,var(--seat) 35%,transparent)}
+.seat header{display:flex;align-items:center;gap:10px}
+.tagP{font:clamp(26px,4.2vh,40px)/1 Race;color:var(--seat);text-shadow:2px 2px #070b1d}
+.seat .dev{flex:1;font:13px LCD;text-transform:uppercase;color:#d6def0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat:not(.joined) .dev{color:#8b97b5}
+.seat .drop{font:12px LCD;color:#a9b6d2;padding:3px 6px;border:1px solid #a9b6d255}
+.seat .drop:hover{color:var(--ink);background:var(--white)}
+.seat .stage{position:relative;background:linear-gradient(#c4cbff10 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#c4cbff10 1px,transparent 1px) 0 0/24px 24px,radial-gradient(ellipse,#273a60 0,#091332 76%);box-shadow:inset 0 0 0 1px #91bdff4d}
+.seat .stage canvas{position:relative;inset:auto;display:block;width:100%;height:clamp(90px,17vh,175px);object-fit:contain;image-rendering:pixelated}
+.seat:not(.joined) .stage canvas{filter:grayscale(.75) brightness(.6)}
+.seat .stage small{position:absolute;left:10px;top:8px;font:12px LCD;color:var(--seat);text-transform:uppercase}
+.seat .stage em{position:absolute;right:10px;top:8px;font:12px LCD;font-style:normal;color:#ff7893;text-transform:uppercase}
+.lrow{display:grid;grid-template-columns:78px 30px 1fr 30px;align-items:center;gap:6px;min-height:clamp(26px,3.9vh,34px);padding:2px 6px;border-left:3px solid transparent}
+.lrow>span{font:13px LCD;text-transform:uppercase;color:#a9b6d2}
+.lrow>b{font:16px Display;text-transform:uppercase;letter-spacing:.03em;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;overflow:hidden}
+.lrow>b i{display:inline-block;width:26px;height:15px;border:1px solid #ffffff6a;flex:0 0 auto}
+.lrow.cur{background:color-mix(in srgb,var(--seat) 16%,transparent);border-left-color:var(--seat)}
+.lrow.cur>span{color:var(--seat)}
+.jetrow{grid-template-columns:30px 1fr 30px}
+.jetrow>b{font:clamp(20px,3vh,28px) Race;flex-direction:column;gap:0;line-height:1}
+.jetrow>b small{font:11px LCD;color:#a9b6d2;margin-top:3px}
+.nudge{font:24px/1 Display;color:#c7d2ea;height:30px}
+.nudge:hover,.lrow.cur .nudge{color:var(--seat)}
+.seat .kit{font:12px LCD;text-transform:uppercase;color:#c3cde2;text-align:center;line-height:1.3}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;padding:0 6px}
+.bars div{display:grid;grid-template-columns:72px 1fr;align-items:center;font:11px LCD;text-transform:uppercase;color:#a9b6d2}
+.bars i{height:6px;background:#2c3955}
+.bars u{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--seat) 0 7px,#101d36 7px 9px)}
+.readyrow{display:block;margin-top:auto;padding:4px 0 0}
+.ready{width:100%;font:clamp(18px,2.6vh,24px) Race;padding:clamp(5px,.9vh,8px);color:var(--white);background:#212b40;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+.ready .glyph{font-size:13px}
+.ready:hover,.lrow.cur .ready{background:var(--seat);color:var(--ink)}
+.ready.on{background:var(--seat);color:var(--ink);animation:readyPulse 1s ease-in-out infinite alternate}
+@keyframes readyPulse{to{filter:brightness(1.25)}}
+.join{display:grid;justify-items:center;gap:4px;padding:6px 0}
+.join strong{font:clamp(17px,2.4vh,22px) Display;text-transform:uppercase;letter-spacing:.04em;animation:joinBlink 1.1s steps(2,end) infinite}
+.join small{font:12px LCD;color:#8b97b5;text-transform:uppercase}
+.join .btn{font-size:15px;padding:5px 14px;margin-top:2px}
+@keyframes joinBlink{50%{opacity:.35}}
+.lobbyBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.lobbyBar .status{flex:1;min-width:220px;position:relative;font:14px LCD;text-transform:uppercase;color:#d6def0;padding:8px 0}
+.lobbyBar .warn{color:#ff8fa3}
+.lobbyBar .go{color:var(--hot)}
+.fuse{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--hot);transform-origin:left;animation:fuse 1.1s linear forwards}
+@keyframes fuse{from{transform:scaleX(0)}}
+.lobbyBar .btn{font-size:20px;padding:8px 22px}
+.lobbyHints{display:flex;flex-wrap:wrap;gap:6px 18px;font:12px LCD;text-transform:uppercase;color:#93a0bd}
+.lobbyHints .kb{margin-left:auto}
+.pad .lobbyHints .kb{display:none}
+@media(max-width:780px),(max-aspect-ratio:1/1){
+ .seats{grid-template-columns:1fr}
+ .versus{justify-self:center;font-size:26px}
+ .lobbyHints .kb{margin-left:0}
+}
+@media(max-height:620px){
+ .seat .stage canvas{height:15vh}
+ .bars{display:none}
+ .lrow{min-height:28px}
+ .lobbyTop p{display:none}
+}
+
+/* Update banner on the main menu, shown once the launcher installed a release. */
+#update{justify-self:start;display:flex;align-items:center;gap:8px;margin-top:-4vh;padding:9px 18px;font:15px LCD;color:var(--ink);background:var(--hot);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);animation:readyPulse 1s ease-in-out infinite alternate}
+#update b{font:18px Race;letter-spacing:.03em}
+#update:hover{background:var(--white)}
+#update .padonly,.pad #update .keyonly{display:none}
+.pad #update .padonly{display:inline}
+#version{font-size:12px;color:#8b97b5}

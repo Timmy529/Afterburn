@@ -15,12 +15,17 @@ To leave the game, choose Quit on the main menu.
 
 LOCAL 2P
 Choose Wingman on the main menu for co-op or Dogfight for competitive play.
-Connect two controllers or a keyboard and one controller. Press a button
-on each pad before launch. With one pad, P1 uses the keyboard. With two,
-controller order follows the browser. Use P1 to navigate menus and make
-both upgrade selections. Either pilot can pause. Choose top/bottom or
-side-by-side. Both pilots share music and HUD colors. Change body, stripe
-and panels separately for each pilot and jet. P1 uses the solo hangar paint.
+Each pilot joins on the lobby screen with their own device: press A on a
+controller, or Enter on the keyboard. The controller that opened the
+lobby takes P1. Each pilot then drives their own card. Up and down pick a
+row, left and right change the jet or paint, A readies up and B unreadies
+or leaves the seat. X restores stock paint. LB and RB change the Dogfight
+rules and View switches top/bottom or side-by-side. The match launches
+when both pilots are ready. Keyboard: WASD or arrows, Enter, Esc, R for
+paint, Q and E for rules and V for the screen. Seats stay assigned
+between matches. Either pilot can pause. If a controller disconnects, the
+match pauses. Press a button on another controller and resume.
+Both pilots share music and HUD colors. P1 uses the solo hangar paint.
 
 Wingman uses unlocked fighters and shares targets, repair pads and time.
 One pilot reaching the exit clears a stage. Bomb a red repair pad to bring
@@ -32,6 +37,18 @@ Dogfight unlocks all aircraft. Dogfight and Arms race are first to five.
 Arms race gives both pilots a draft between rounds. Elimination is best
 of five. Arena rounds last up to two minutes, then the higher fraction
 of hull wins. Combat race ends at the exit or with the last jet flying.
+
+UPDATES
+Each time Afterburn starts, it checks GitHub for a newer release in the
+background. The game keeps loading while it checks. A verified update
+replaces Afterburn.html in the game folder, and your career and settings
+stay the same. When it is ready, the main menu shows UPDATE READY.
+Press Y, press U or click it to restart into the new version. Otherwise
+the update loads on your next launch. The version is in the lower right
+of the main menu. The last version is kept as Afterburn.previous.html.
+Create a file named .no-auto-update in the game folder to turn this off.
+The update log is ~/.local/share/Afterburn/update.log. To update by hand,
+run the launcher from Konsole with --update.
 
 ROTORS
 Climb over or dive below the flat blades. Thread the gaps between the
@@ -199,7 +216,9 @@ CRT filter adds static scanlines, an RGB mask and shaded corners. It starts off.
 In Settings you can turn Impact flashes, Hit-stop and Screen shake on or off separately.
 
 The game uses a separate local profile. Leave forced compatibility off.
-Use a standard gamepad layout in Steam Input. If Chromium, Chrome or Edge is
+Use the Gamepad layout in Steam Input. The game reads Steam's virtual
+controller in either the standard or raw Linux button order, and ignores
+devices that never send input. If Chromium, Chrome or Edge is
 missing, install one from Discover in Desktop Mode before playing.
 
 RUN UPGRADES

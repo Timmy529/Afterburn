@@ -1,4 +1,5 @@
-// Standard Gamepad API layout. Steam Input presents the Deck as a standard gamepad.
+// Menu and solo flight input. Pads (pads.js) rewrites every device into the
+// standard layout, so button numbers here always mean the same physical button.
 let padActive=false,controllerKeys=new Set(),lastButtons=[],navAt=0,prevDir=0,padSlot=-1
 let pauseChoice='back',waitForCenter=false
 function panelItems(){
@@ -59,6 +60,7 @@ function openControls(name,previous){
  if(name!==previous){
   waitForCenter=true;prevDir=navAt=0
  }
+ if(name==='lobby'){padFocus(null);return}
  if(!padActive&&name!=='pause')return
  const first=name==='pause'?root.querySelector('.actions [data-act="'+pauseChoice+'"]'):null
  const next=first||panelItems()[0]
@@ -81,18 +83,25 @@ function padDisconnect(){
 }
 function padPoll(now){
  if(document.hidden||!navigator.getGamepads)return
- let pads
- try{pads=navigator.getGamepads()}catch{return}
- let device=pads[padSlot]
+ Pads.poll(now)
+ let device=Pads.byIndex(padSlot)
  if(!device&&padSlot!==-1)padDisconnect()
- if(!device)device=Array.from(pads).find(p=>p?.connected&&p.buttons.length>=10)
+ // Follow whichever pad was used last. Idle or mirrored devices never steal focus.
+ const recent=Pads.latest()
+ if(recent&&recent!==device&&recent.lastActive>(device?.lastActive||0)){
+  device=recent;lastButtons=recent.prev.slice()
+ }
  if(!device)return
  padSlot=device.index
- const b=device.buttons.map(v=>v.pressed||v.value>.35),fresh=i=>b[i]&&!lastButtons[i]
+ if(sub==='lobby'){
+  if(!padActive&&Pads.list.some(r=>r.freshAny))switchDevice(true)
+  lobbyPoll(now);lastButtons=device.b;return
+ }
+ const b=device.b,fresh=i=>b[i]&&!lastButtons[i]
  let x=device.axes[0]||0,y=device.axes[1]||0
  const dead=a=>abs(a)<T.dead/100?0:Math.sign(a)*min(1,(abs(a)-T.dead/100)/(1-T.dead/100))
  if(!padActive&&(b.some((v,i)=>v&&!lastButtons[i])||hypot(x,y)>.36))switchDevice(true)
- if(!padActive)return
+ if(!padActive){lastButtons=b;return}
  if(b.some((v,i)=>fresh(i))){Radio.init();heard=true;showMusic()}
  if(sub==='capture'){
   const i=b.findIndex((held,k)=>held&&fresh(k)&&k!==16&&k<32)
@@ -130,6 +139,7 @@ function padPoll(now){
   if(nav)focusMenu(active+Math.sign(dir))
   if(fresh(0)||fresh(9))choose(active)
   if(fresh(5))$('skip').click()
+  if(fresh(3))applyUpdate()
   if(fresh(2))$('playMusic').click()
  }else if(mode==='play'||mode==='count'){
   const buttons=settings.binds[2],keyFor=k=>buttons[actionIndex(k)]
@@ -152,7 +162,7 @@ function padPoll(now){
  }
  controllerKeys=nextKeys;lastButtons=b
 }
-window.addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===padSlot)padDisconnect()})
+window.addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===padSlot&&!mp)padDisconnect()})
 window.addEventListener('keydown',()=>switchDevice(false))
 window.addEventListener('pointerdown',()=>switchDevice(false))
 

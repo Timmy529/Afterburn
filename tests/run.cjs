@@ -1,5 +1,5 @@
 const fs=require('fs'),{createCanvas,GlobalFonts}=require('@napi-rs/canvas'),assert=require('assert')
-const code=['software','render','game','airframes','map','hud','boss','race','terrain','overlay'].map(f=>fs.readFileSync('build/web/'+f+'.js','utf8')).join('\n;\n')
+const code=['software','render','game','airframes','map','hud','boss','race','terrain','overlay','pads'].map(f=>fs.readFileSync('build/web/'+f+'.js','utf8')).join('\n;\n')
 const html=fs.readFileSync('build/web/index.html','utf8')
 for(let m of html.matchAll(/font-family:(\w+);src:url\("data:font\/ttf;base64,([^"]*)/g))GlobalFonts.register(Buffer.from(m[2],'base64'),m[1])
 const window={devicePixelRatio:1},innerWidth=1280,innerHeight=800,padActive=false,setTouch=()=>{}
