@@ -323,7 +323,7 @@ function schoolHUD(g,w,h){
  [k('KeyC','BRAKE')+'   •   Hold the air brake',round(g.v*3.6)+' KM/H    /    Release to return to cruise.',144,h-83,125,37],
  [k('ShiftLeft','BOOST')+'   •   Hold for a burst','Right bar burns fuel. Bomb red crosses for 35% hull.',x+158,y,13,42],
  [drift+' + steer   •   '+(driftReady(g)?'Release now':'Build charge, then release'),'Dashes show travel. More angle builds fuel and thrust.',x,y+44,48,9],
- [k('KeyG','TURN')+'   •   Reverse heading','Use a 180° turn to face pursuit. The course resets you.',x,y,64,54],
+ [k('KeyG','TURN')+'   •   Reverse heading','A half loop and half roll face you back at pursuit. The course resets you.',x,y,64,54],
  [gun+'   •   Track and destroy the MiG','Center the jet. Green brackets guide your shots.',x,y,h*cam.f*T.width+6,h*cam.f*T.height+6],
  ['Release primary fire',settings.gunHeat?'The inner ring cools. A full ring forces a vent.':'Heat is disabled in Settings. No vent required.',x,y,20,20],
  [k('KeyK','MSL')+'   •   Fire when the lock turns gold','The enemy ring fills to lock. Lower pips count missiles.',x,y+30,35,10],

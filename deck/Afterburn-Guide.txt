@@ -178,7 +178,7 @@ Boost               Shift           A
 Brake               C               B
 Drift               Space           LT
 Dodge roll          F               Y
-Turnaround          G               R3
+Quick turn          G               R3
 Primary             J               RT
 Secondary           K               RB
 Bomb                B               X

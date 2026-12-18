@@ -51,7 +51,7 @@ tuningGroup('Maneuvers',[
  ['sling','Max drift burst (s)',.48,0,1.5,.01],
  ['rollCD','Dodge cooldown (s)',1.35,.3,4,.05],['rollTime','Roll duration (s)',.46,.22,.95,.01],
  ['coast','Overshoot time (s)',1.42,.65,3,.01],['hook','Return arc (s)',.95,.4,2,.01],['redirect','Redirect damage',95,10,220],['rollRange','Dodge radius (m)',128,25,250],
- ['flip','Turnaround time (s)',.3,.16,.75,.01],['flipCD','Turn cooldown (s)',1.5,.3,5,.05],
+ ['turnTime','Quick turn time (s)',.85,.3,1.6,.01],['flipCD','Turn cooldown (s)',1.5,.3,5,.05],
  ['escape','Long-range outrun time (s)',.32,.1,1,.01]
 ])
 tuningGroup('Lock & parry',[
