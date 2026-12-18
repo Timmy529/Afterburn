@@ -1,0 +1,221 @@
+AFTERBURN
+
+FLIGHT SCHOOL
+Choose Flight school for a short guided F-14 race. Follow the gold corners
+on the live HUD. Missed attacks repeat. Pause to skip a drill or restart.
+Practice does not change career points.
+
+ENDLESS RUN
+Keep your jet alive for as many stages as you can. Select an upgrade
+after every escape. Start at full hull. Secondary ammo and upgrades carry into the next
+stage. A lost jet ends the run. Every 13 score points earn 2 career
+points. The F-22 unlocks at 1,000,000. Old unlocks stay with your profile.
+Each jet has a fixed ability with three upgrades for the current run.
+To leave the game, choose Quit on the main menu.
+
+LOCAL 2P
+Choose Wingman on the main menu for co-op or Dogfight for competitive play.
+Connect two controllers or a keyboard and one controller. Press a button
+on each pad before launch. With one pad, P1 uses the keyboard. With two,
+controller order follows the browser. Use P1 to navigate menus and make
+both upgrade selections. Either pilot can pause. Choose top/bottom or
+side-by-side. Both pilots share music and HUD colors. Change body, stripe
+and panels separately for each pilot and jet. P1 uses the solo hangar paint.
+
+Wingman uses unlocked fighters and shares targets, repair pads and time.
+One pilot reaching the exit clears a stage. Bomb a red repair pad to bring
+a lost wingman back. Bomb the main site to resupply and revive both.
+Boss stages are 3, 6, 9 and so on. Each pilot picks upgrades separately.
+Local matches do not change career points.
+
+Dogfight unlocks all aircraft. Dogfight and Arms race are first to five.
+Arms race gives both pilots a draft between rounds. Elimination is best
+of five. Arena rounds last up to two minutes, then the higher fraction
+of hull wins. Combat race ends at the exit or with the last jet flying.
+
+ROTORS
+Climb over or dive below the flat blades. Thread the gaps between the
+upright blades or go around the tips. The central towers are solid.
+
+STRIKE
+The upper left shows the distance to the target. Only a bomb can destroy
+the red core. Save a bomb for the run over the site, fly over its center
+and drop on the prompt. A direct hit earns 4,600 base points and fills hull, fuel, equipment charges and secondary ammo. Bomb cooldown continues. You can
+also pass it and race to the exit.
+
+UPGRADE BAY
+After Results, choose Compare upgrades. Highlight a card to see the
+equipped jet and predicted changes. Use the six tabs to check stats.
+Press Install to commit. Results and Inventory preserve the same choices.
+Favor a category in Upgrades to reserve a future card when available.
+
+SOUNDTRACK
+Flight music by Musinova includes Digital Elements, Cyber Breaks,
+Hyper Garden, Ultra Speed, Clear Horizons and Wandering Stars. Pick Shuffle or one favorite in Settings.
+Menus use Final Message by Eberthfern. Boss stages use Celestial Butterfly
+by u_199xuihodk. All tracks supplied via Pixabay.
+
+SITE AND EXIT CLOCKS
+The top-left panel highlights the active countdown. The EXIT budget
+stays on hold until you pass the site. Stages 1 and 2 are pace goals.
+From stage 3, missing either deadline ends the run in a SAM swarm.
+Bomb a green clock pad for 5 more seconds on the active leg. Extra
+site time stays with that leg. Pause to check both clocks.
+
+RADAR CEILING
+The grid follows the course. Get below it within 1 second. After that,
+one radar SAM launches every second above the grid. Each hit costs 30%
+of maximum hull, rounded to whole points. A launched shot always hits,
+even after a dive, roll, parry, flare or escape. Stay under the grid
+for half a second to reset the warning.
+
+BOSS ARENAS
+Every third stage opens in an arena. Break the turrets, then fly through
+a cyan ring for each of three links. Extra passes and MiG kills shorten
+the shield timer. Shoot the exposed link when the countdown reaches zero.
+Bomb the open decks of Bastion or Undertow, or shoot both engines on
+Seraph. Reach the green exit before time runs out.
+Fly through cyan for fuel or gold for ammo. Bomb red for 35% max hull or
+violet for equipment. Boss supplies return after 42 seconds.
+Clearing the last turret restores 14 hull at the start of the link phase.
+
+ROUTE
+Steer through every bend. Easy mode coordinates banking and limits pitch.
+From stage 3, boost on clear stretches to stay ahead of each deadline.
+Weave around pillars and dive under crossings. Gun turrets fire tracers. Yellow pods fire missiles.
+Bomb a cross for 35% max hull, a bolt for 60% fuel, or gold rounds for half a
+rack rounded up. Clock pads add 5 seconds. Repairs get scarcer as you go.
+Violet diamond pads give two equipment charges. Each bomb takes 15 seconds
+to reload, even on a miss.
+
+LOCK AND LOAD
+Green brackets show gun tracking. The small inner ring fills as the
+gun heats up. Four gold arcs close around it as the bomb recharges.
+They turn green when you can bomb a pad or the site. The ring on an
+enemy tracks secondary lock. Ease off the trigger
+to cool down. At full heat the gun vents for 1.2s. Combat Roll instantly
+vents and resets gun reload. Settings / Primary heat disables heat.
+Reclamation repairs the damage a parried missile would deal after armor,
+up to maximum hull. The parry still restores secondary ammo.
+Hangar / Kit details shows each kit's air and ground lock times and range.
+Bomb red cross pads or take healing upgrades to repair during a race.
+The F-106 Leech returns 8 hull per direct hit.
+MAX holds the site and escape clocks while the
+combo stays at MAX. Boss clocks, radar penalties and run time keep moving.
+Push past SSS to MAX for a 4.5x multiplier and up to 4 fuel per second.
+Boost still drains the tank. Stage grades still peak at SSS.
+
+EQUIPMENT
+The lower right panel shows bomb and gear reloads. Diamonds above the sight show charges. Filled diamonds are available. The bar drains in Primary while active and refills in Secondary during cooldown. This never restores uses. On touch, use the timers on the action buttons.
+Using equipment spends one. Start every stage with three uses and no equipment cooldown. Bombing a violet gear pad restores two charges. Destroying the base fills all slots.
+Reserve Bay adds one empty slot for pad refills, up to five total slots.
+Pick the third card after an escape to upgrade your kit until it is maxed.
+Press L3 or V. Watch the equipment bar for effect duration and cooldown.
+F-14 / Flare screen. Side strikes detonate ten flares per second around
+your jet for 3s. Only actual enemy missiles grant ammo and a heavier blast.
+Upgrades add 2s, expand the radius from 160 to 240 m, then return fire
+against enemies whose missiles you catch.
+F-15 / Barrage. Hold secondary with a lock for 4s of free shots, even
+with an empty rack. Upgrades add time, speed up cycling and double shots.
+F-16 / Aegis. Block hull damage for 3.5s. Upgrades extend protection,
+preserve speed on impacts and convert damage into fuel. You still bounce.
+F-22 / Overburn. Hold boost for 3s of free thrust, even on an empty tank.
+Upgrades add time, raise boost speed and restore handling under boost.
+F-35 / Electronic warfare. Stop new launches and jam close enemies for
+4s. Upgrades extend time and range, then boost damage to jammed targets.
+Incoming shots still count.
+F-106 / Directed Energy Weapon. After a 0.4s charge, hold primary fire
+to drain targets inside a box 25% wider and taller than normal. The beam replaces the Lance for
+5s and bypasses gun heat. Instant lock comes first,
+then three simultaneous targets. Overdrive adds 50% damage and 2s.
+No ability cancels a radar ceiling penalty or a missed deadline.
+
+RESET CAREER
+Main menu / Settings / Reset career opens a confirmation. Erasing clears
+points, records, unlocks and flight history on this device. It keeps your
+liveries, input bindings, tuning and preferences.
+
+CONTROLS
+                    Keyboard        Steam Deck
+Steer               WASD            Left stick
+Throttle            Q / E           Right stick up/down
+Yaw                 Z / X           Right stick left/right
+Boost               Shift           A
+Brake               C               B
+Drift               Space           LT
+Dodge roll          F               Y
+Turnaround          G               R3
+Primary             J               RT
+Secondary           K               RB
+Bomb                B               X
+Parry               L               LB
+Equipment           V               L3
+Next boss order     T               View
+Pause               Esc             Menu
+
+Hold boost until the tank runs dry, or release to save fuel. A full stock
+F-14 tank lasts about 1.65 seconds before pickups and upgrades. Brake or
+drift to cut the burn. Draft behind a MiG for fuel.
+
+Hold LT or Space and steer to drift. The brake only slows you down.
+The dashed line shows one second of travel
+along your entry direction. A red X warns of a collision. You can aim
+and fire while sliding. The bar under the ammo pips shows exit power.
+When brackets appear, let go to launch where you aim. A longer hold at a
+wider angle builds a stronger, longer exit, even with a full tank.
+Holding a straight line without turning the nose only slows you down.
+Each drift earns up to 25% fuel. With stock gear, a steady 5 degree
+angle fills the bar in 5 seconds, or 80 degrees in 2 seconds. Minimum
+angled time is 0.32 seconds on a course and 0.50 seconds in an arena.
+
+The left bar beside the horizon shows hull. The right shows fuel. Each
+pip under the crosshair is one secondary launch. A gold target ring means locked.
+Spend carefully. The rack carries over between Endless Run stages.
+
+A missile impact flashes white and red. Disable Impact flashes in
+Settings to switch this off.
+
+The missile chevron flashes with each proximity beep and uses Primary at range and Secondary for the urgent beeps in the last 0.64 seconds. A double chevron marks the roll window. A white center diamond marks the parry window.
+Up above the sight means a front attack. Tap LB on the white diamond. The first half
+of the spin (245 ms) reflects a missile. Every attempt starts cooldown.
+Or roll with Y / F through front contact. The 460 ms roll avoids damage,
+but the missile leaves play and awards no ammo, even for a tracker.
+Down below the sight means a rear attack. Roll with Y on the double chevron, then shoot
+the passing missile with RT. Trackers can circle back. Flares with L3
+can draw missiles away early. Bullets bypass parry.
+
+Parries, rear missiles shot down after a roll and missiles that hit flares
+restore secondary ammo. Each restores 25-50% of the rack, rounded
+to whole launches. On the F-14 each defense earns two of six Sidewinders.
+
+Follow the route over ridges and under crossings. The grid brightens near
+a boundary. The ceiling follows the terrain and gives you time to dive.
+Contact costs hull and speed. Keep steering as you slide clear of the hit.
+
+In pause, use the D-pad or left stick to move up and down the list.
+Use A to select and B to go back. Left and right adjust settings.
+
+CRT filter adds static scanlines, an RGB mask and shaded corners. It starts off.
+In Settings you can turn Impact flashes, Hit-stop and Screen shake on or off separately.
+
+The game uses a separate local profile. Leave forced compatibility off.
+Use a standard gamepad layout in Steam Input. If Chromium, Chrome or Edge is
+missing, install one from Discover in Desktop Mode before playing.
+
+RUN UPGRADES
+Slipstream gives 37 fuel per second behind any MiG within 360 m, with
+one extra second after leaving its wake. SLIP marks the active bonus.
+Close Shave rewards clean MiG passes at 18–65 m or skimming cover at
+cruise speed. Gain 10 extra fuel and two seconds of style time.
+Fast Cycle shortens cooldowns. Overclock extends active gear by half a
+second per kill, up to three seconds per activation.
+Emergency Reserves restores 35%, 50% or 65% of maximum hull once per
+stage below 20%. The green plus means ready. Lethal hits require Last Stand.
+Chain Strike grants a free follow-up on a secondary kill. If no other target
+is visible in range, the shot waits up to five seconds. Each rank adds
+one possible link per chain. Amplifier adds 25% damage per rank.
+The F-15 keeps Barrage as its equipment. Its Hellfire hits gain 25% per
+successive hit on one target, capped at +75%. The streak resets on a
+target change or after four seconds without another hit.
+
+Choose Primary and Secondary in Settings. Primary colors the HUD, gates and exhaust. Secondary colors trim, drift trails, Mach diamonds, turn arrows, fuel and equipment. Pad colors stay fixed. Choose white or black highlights. Blue and Red give Liberty. Primary shades are brighter. Primary Blue is the original cyan-blue. Purple and Orange restore the original two-tone afterburners.

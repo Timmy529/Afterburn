@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="afterburn-offline" content="1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070916">
+<title>Afterburn</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%2332f5ff' d='M0 45 22 3h20l4 42H32l-1-10H19l-5 10zm24-21h6l-1-10z'/%3E%3C/svg%3E">
+{{main}}<script>window.OFFLINE_EDITION=false</script>
+</head>
+<body>
+<main id="app">
+<div id="title">
+<div class="cover"></div><div id="embers"></div>
+<div class="front">
+<h1 aria-label="Afterburn">
+<svg viewBox="0 0 818 112" role="img" aria-label="Afterburn" class="logo">
+<defs><linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".49" stop-color="#f7fbff"/><stop offset=".5" stop-color="#a4b9df"/><stop offset=".91" stop-color="#f9f8ec"/><stop offset="1" stop-color="#cadaed"/></linearGradient><linearGradient id="flame" x2="0" y2="1"><stop stop-color="#a0fdff"/><stop offset=".49" stop-color="#32f5ff"/><stop offset=".50" stop-color="#007afc"/><stop offset="1" stop-color="#28eafa"/></linearGradient><path id="R" fill-rule="evenodd" d="M0 0H71L82 11V53L68 66L86 106H54L39 71H30V106H0ZM30 24V49H49L53 45V27L50 24Z"/></defs>
+<g transform="translate(39 3) skewX(-19)" fill="url(#chrome)" fill-rule="evenodd">
+<path d="M-6 106 12 0H75L89 106H58L56 86H29L25 106ZM32 62H54L50 24H39Z"/>
+<path transform="translate(94)" d="M0 0H69V25H30V45H64V69H30V106H0Z"/>
+<path transform="translate(168)" d="M0 0H80V25H55V106H25V25H0Z"/>
+<path transform="translate(254)" d="M0 0H69V24H30V41H64V63H30V82H71V106H0Z"/>
+<use href="#R" x="331"/>
+<g fill="url(#flame)">
+<path transform="translate(422)" d="M0 0H70L81 11V42L71 51L83 61V95L72 106H0ZM30 23V42H48L52 38V26L49 23ZM30 63V83H50L53 80V67L49 63Z"/>
+<path transform="translate(512)" d="M0 0H30V76L35 81H49L54 76V0H84V92L70 106H14L0 92Z"/>
+<use href="#R" x="603"/>
+<path transform="translate(695)" d="M0 0H30L56 54V0H83V106H53L27 53V106H0Z"/>
+</g></g>
+</svg>
+<div class="under"><svg viewBox="0 0 249 26" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="miter" aria-hidden="true">
+<path d="M3 4H25Q24 13 15 15M13 9Q12 20 3 24M39 5H59Q58 20 40 24M82 2Q79 10 73 13M80 6H95Q93 21 74 24M79 12 89 17M110 13H132M153 5Q153 17 146 23M161 6Q166 13 167 23M165 2l3 5M171 1l3 5M185 13H208M222 4l10 5M223 23Q242 22 245 5"/></svg><div></div><i></i><i></i><i></i></div>
+</h1>
+<nav id="menu" aria-label="Main menu"></nav><div id="brief"></div>
+</div>
+<footer><div class="jukebox"><button id="playMusic" aria-label="Play music"></button><div class="track"><span id="song"></span><small id="bpm"></small></div><button id="skip" aria-label="Next track"></button></div>
+<div class="hints"><span id="padtip">D-PAD  MOVE &nbsp; [A] SELECT</span><span class="keyhint"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span class="keyhint"><kbd>Enter</kbd> Select</span><button id="full" aria-label="Fullscreen"></button></div></footer>
+</div>
+<section id="flight" hidden aria-label="Flight deck">
+<canvas id="sky"></canvas><canvas id="world"></canvas><canvas id="hud"></canvas>
+<button id="pause" aria-label="Pause game"></button>
+<div id="touch"><div id="stick"><span></span></div>
+<button data-key="KeyZ" id="yawL" aria-label="Yaw left">Yaw ‹</button><button data-key="KeyX" id="yawR" aria-label="Yaw right">Yaw ›</button>
+<button data-key="KeyV" id="gear">Gear</button><button data-key="KeyB" id="bomb">Bomb</button><button data-key="KeyT" id="nav">Next</button>
+<button data-key="KeyE" id="upGas" aria-label="Throttle up">THR +</button><button data-key="KeyQ" id="downGas" aria-label="Throttle down">THR −</button>
+<button data-key="KeyC" id="brake">Brake</button>
+<button data-key="KeyJ" id="gun">Gun</button><button data-key="KeyK" id="missile">Missile</button>
+<button data-key="KeyL" id="parry">Parry</button><button data-key="ShiftLeft" id="boost">Boost</button><button data-key="Space" id="drift">Drift</button><button data-key="KeyF" id="roll">Roll</button><button data-key="KeyG" id="turn">Turn</button></div>
+</section>
+{{crt}}<div class="scan"></div><button id="unlock" hidden>Tap or click for sound</button>
+<section id="overlay" hidden><div id="panel"></div></section>
+</main>
+<script src="music.js"></script>
+<script src="software.js"></script>
+<script src="render.js"></script>
+<script src="game.js"></script>
+<script src="airframes.js"></script>
+<script src="map.js"></script>
+<script src="hud.js"></script>
+<script src="boss.js"></script>
+<script src="race.js"></script>
+<script src="terrain.js"></script>
+<script src="overlay.js"></script>
+<script src="controller.js"></script>
+<script src="ui.js"></script>
+<script type="text/plain" id="fontLicenses">{{licenses}}</script></body></html>

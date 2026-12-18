@@ -1,0 +1,512 @@
+#!/usr/bin/env bash
+# AFTERBURN — offline Steam Deck setup
+# Run from Desktop Mode with Steam fully exited, as your normal user.
+#   bash Install-Afterburn.sh
+#   bash Install-Afterburn.sh --dry-run
+# The Python source ends at AFTERBURN_PY. The rest is an embedded ZIP.
+# No downloads, sudo, persistent Flatpak overrides or external Python modules.
+set -eu
+if ! command -v python3 >/dev/null; then
+  msg='This installer needs Python 3. Run it in SteamOS Desktop Mode.'
+  printf '%s\n' "$msg" >&2
+  if command -v kdialog >/dev/null; then kdialog --title AFTERBURN --error "$msg"; fi
+  exit 1
+fi
+exec python3 -I - "$0" "$@" <<'AFTERBURN_PY'
+"""Per-user Steam Deck installer. Launch from a local file, never a pipe."""
+import argparse
+import base64
+import binascii
+import fcntl
+import hashlib
+import html
+import io
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+
+NAME = "Afterburn"
+LAUNCH = "Launch-Afterburn.sh"
+GAME = "Afterburn.html"
+HOME = Path.home()
+BASH = "/usr/bin/bash"
+ART = {"Portrait.png": "p", "Wide.png": "", "Hero.png": "_hero",
+       "Logo.png": "_logo", "Icon.png": "_icon"}
+EXPECTED = "@PAYLOAD_SHA256@"
+GUI = None
+
+class Stop(Exception):
+    pass
+
+def message(text, error=False):
+    print(text, file=sys.stderr if error else sys.stdout, flush=True)
+    if GUI == "kdialog":
+        subprocess.run([GUI, "--title", NAME, "--error" if error else "--msgbox",
+                        "<qt>" + html.escape(text).replace("\n","<br>") + "</qt>"])
+    elif GUI == "zenity":
+        subprocess.run([GUI, "--error" if error else "--info", "--title", NAME,
+                        "--no-markup", "--width=460", "--text", text])
+
+def steam_running():
+    # Skip wrappers, controllers and other apps with "steam" in their names.
+    for p in Path("/proc").iterdir():
+        if not p.name.isdigit():
+            continue
+        try:
+            if p.stat().st_uid == os.getuid() and (p/"comm").read_bytes().strip().lower() in (b"steam",b"steam.exe"):
+                return True
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            continue
+    return False
+
+def require_exit():
+    text = ("Steam is still open. Finish any games and choose Steam > Exit in "
+            "Desktop Mode. Wait for Steam to close, then retry. Closing the window alone may leave Steam running.")
+    while steam_running():
+        if not GUI:
+            raise Stop(text)
+        if GUI == "kdialog":
+            args = [GUI,"--title",NAME,"--yes-label","Retry","--no-label","Cancel","--yesno",text]
+        else:
+            args = [GUI,"--question","--title",NAME,"--ok-label=Retry","--text",text]
+        if subprocess.run(args).returncode:
+            raise SystemExit(1)
+
+def select_profile(opt):
+    roots = [opt.steam_root] if opt.steam_root else [
+        HOME/".local/share/Steam", HOME/".steam/steam", HOME/".steam/root"]
+    root = next((p.expanduser().resolve() for p in roots if (p.expanduser()/"userdata").is_dir()),None)
+    if not root:
+        raise Stop("Steam userdata was not found. Sign into the native Steam client once, exit it and run setup again.")
+    profiles = {}
+    for p in (root/"userdata").iterdir():
+        if re.fullmatch(r"[1-9][0-9]{0,9}",p.name) and (p/"config").is_dir() and int(p.name) < 2**32:
+            profiles[p.name] = p/"config"
+    if not profiles:
+        raise Stop("No Steam user profiles found. Log into Steam first, then exit it.")
+    if opt.user:
+        user = opt.user
+        if user.isdecimal() and len(user)==17:
+            user = str(int(user)-76561197960265728)
+    elif len(profiles)==1:
+        user = next(iter(profiles))
+    else:
+        labels = []
+        for key in sorted(profiles):
+            label = "Steam user " + key
+            local = profiles[key]/"localconfig.vdf"
+            if local.is_file() and not local.is_symlink():
+                with local.open("rb") as f:
+                    match = re.search(rb'"PersonaName"\s+"([^"\r\n]{1,96})"',f.read(4*1024*1024),re.I)
+                if match:
+                    label += "  /  " + match[1].decode("utf-8","replace").replace("\0","")
+            labels.extend((key,label))
+        if not GUI:
+            raise Stop("Several Steam profiles found. Rerun with --user NUMBER.\n"+"\n".join(labels[1::2]))
+        if GUI=="kdialog":
+            args = [GUI,"--title",NAME,"--menu","Which Steam account should get AFTERBURN?"]+labels
+        else:
+            args = [GUI,"--list","--title",NAME,"--text","Select a Steam account",
+                    "--column=ID","--column=Account","--print-column=1"]+labels
+        choice = subprocess.run(args,stdout=subprocess.PIPE,text=True)
+        if choice.returncode:
+            raise SystemExit(1)
+        user=choice.stdout.strip()
+    if user not in profiles:
+        raise Stop("No matching user. Available account numbers: "+", ".join(sorted(profiles)))
+    profile=profiles[user]
+    if profile.is_symlink() or profile.parent.is_symlink() or (profile/"grid").is_symlink():
+        raise Stop("Unexpected Steam profile symlink. No files changed.")
+    return user,profile
+
+# Binary KeyValues. Capture exact spans instead of rebuilding unrelated
+# fields. Old artwork paths, non-UTF8 text, user tags and playtimes survive.
+def field(t,key,value):
+    return bytes((t,))+key.encode("utf8")+b"\0"+value
+
+def string(key,value):
+    return field(1,key,value.encode("utf8")+b"\0")
+
+def number(key,value):
+    return field(2,key,struct.pack("<I",value))
+
+def obj(key,fields):
+    return field(0,key,b"".join(fields)+b"\x08")
+
+class Record:
+    def __init__(self,t,key,raw,value):
+        self.t=t
+        self.key=key
+        self.raw=raw
+        self.value=value
+
+def parse(data):
+    fail = Stop("Steam's shortcuts.vdf is malformed or uses an unknown format. Nothing will be overwritten.")
+    i=0
+    def terminated():
+        nonlocal i
+        end=data.find(b"\0",i)
+        if end<0:
+            raise fail
+        raw=data[i:end]
+        i=end+1
+        return raw
+    def group(depth):
+        nonlocal i
+        if depth>32:
+            raise fail
+        records=[]
+        while i<len(data):
+            start=i
+            typ=data[i]
+            i+=1
+            if typ==8:
+                return records
+            key=terminated().decode("utf8","surrogateescape")
+            if typ==0:
+                value=group(depth+1)
+            elif typ==1:
+                value=terminated().decode("utf8","surrogateescape")
+            elif typ in (2,3,4,6,7,10):
+                width=8 if typ in (7,10) else 4
+                if i+width>len(data):
+                    raise fail
+                value=int.from_bytes(data[i:i+width],"little")
+                i+=width
+            elif typ==5:
+                pos=i
+                while i+1<len(data) and data[i:i+2]!=b"\0\0":
+                    i+=2
+                if i+1>=len(data):
+                    raise fail
+                value=data[pos:i].decode("utf-16-le","replace")
+                i+=2
+            else:
+                raise fail
+            records.append(Record(typ,key,data[start:i],value))
+        raise fail
+    top=group(0)
+    if len(top)!=1 or top[0].t!=0 or top[0].key.lower()!="shortcuts" or i!=len(data):
+        raise fail
+    entries=top[0].value
+    if any(e.t!=0 or not re.fullmatch("[0-9]+",e.key) or len(e.key)>10 for e in entries):
+        raise fail
+    if len({int(e.key) for e in entries})!=len(entries):
+        raise fail
+    return top[0].key,entries
+
+def fields(e):
+    values={k.key.lower():k.value for k in e.value}
+    if len(values)!=len(e.value):
+        raise Stop("Ambiguous duplicate fields in a Steam shortcut. No changes made.")
+    return values
+
+def quoted(path):
+    text=str(path)
+    if any(c in text for c in ('"', '\n','\r','$','`','\\','%')):
+        raise Stop("The installation path contains characters Steam may expand. Choose a simple folder path.")
+    return '"'+text+'"'
+
+def identify(e):
+    data=fields(e)
+    exe=str(data.get("exe","")).strip().strip('"')
+    opts=str(data.get("launchoptions","")).strip().strip('"')
+    used=opts if exe in (BASH,"/bin/bash","bash") else exe
+    if used.startswith("/") and Path(used).name in ("Launch-Afterburn.sh","Launch-Afterburn-Rebuild.sh"):
+        return Path(used)
+    return None
+
+def merge(previous,folder,grid):
+    root,entries=parse(previous) if previous is not None else ("shortcuts",[])
+    candidates=[e for e in entries if identify(e)]
+    if len(candidates)>1:
+        raise Stop("Multiple AFTERBURN launchers already exist. Keep one in Steam and run setup again.")
+    old=candidates[0] if candidates else None
+    info=fields(old) if old else {}
+    old_path=identify(old) if old else None
+    if old_path and old_path.parent!=folder:
+        raise Stop("Found an earlier shortcut at "+str(old_path)+". To keep your save path, rerun with --install-dir pointing at that folder.")
+    # Bash is a native executable. Quotes are part of Steam's stored target.
+    exe=quoted(BASH)
+    options=quoted(folder/LAUNCH)
+    if old:
+        exe=info["exe"]
+        options=info.get("launchoptions","")
+    title=info.get("appname") or NAME
+    if not isinstance(title,str) or not isinstance(options,str) or not isinstance(exe,str):
+        raise Stop("Invalid existing shortcut fields. No changes made.")
+    if title.lower() in ("afterburn rebuild","launch-afterburn.sh","launch-afterburn","afterburn.html","launch-afterburn-rebuild.sh","launch-afterburn-rebuild","afterburn-rebuild.html"):
+        title=NAME
+    id32=info.get("appid") or (binascii.crc32((exe+title).encode("utf8")) | 0x80000000)
+    if type(id32)!=int or not (0 < id32 < 2**32):
+        raise Stop("Invalid existing shortcut ID. No changes made.")
+    if any(fields(e).get("appid")==id32 for e in entries if e is not old):
+        raise Stop("The shortcut ID is already in use by a different program. No changes made.")
+    icon=str(grid/(str(id32)+"_icon.png"))
+    props=[number("appid",id32),string("AppName",title),string("Exe",exe),
+           string("StartDir",quoted(folder)),string("icon",icon),string("ShortcutPath",""),
+           string("LaunchOptions",options),number("IsHidden",0),number("AllowDesktopConfig",1),
+           number("AllowOverlay",1),number("OpenVR",0),number("Devkit",0),
+           string("DevkitGameID",""),number("DevkitOverrideAppID",0),
+           number("LastPlayTime",0),string("FlatpakAppID",""),obj("tags",[])]
+    if old:
+        # Preserve even unknown Steam properties on existing entries.
+        edited={"icon":string("icon",icon)}
+        if not info.get("appid"):
+            edited["appid"]=number("appid",id32)
+        if title!=info.get("appname"):
+            edited["appname"]=string("AppName",title)
+        if info.get("ishidden"):
+            edited["ishidden"]=number("IsHidden",0)
+        if not info.get("startdir"):
+            edited["startdir"]=string("StartDir",quoted(folder))
+        updated=[edited.pop(p.key.lower(),p.raw) for p in old.value]
+        updated.extend(edited.values())
+        key=old.key
+        rows=[obj(key,updated) if e is old else e.raw for e in entries]
+    else:
+        key=str(1+max((int(e.key) for e in entries),default=-1))
+        rows=[e.raw for e in entries]+[obj(key,props)]
+    result=obj(root,rows)+b"\x08"
+    _,parsed=parse(result)
+    check=[e for e in parsed if e.key==key]
+    if len(check)!=1 or identify(check[0])!=folder/LAUNCH or fields(check[0]).get("appid")!=id32 or fields(check[0]).get("icon")!=icon:
+        raise Stop("Could not verify the new Steam entry.")
+    if [e.raw for e in parsed if e.key!=key]!=[e.raw for e in entries if e is not old]:
+        raise Stop("Other shortcuts would change. Aborted.")
+    return result,id32,title
+
+def payload(path):
+    # Verify the embedded game archive before extracting any files.
+    with path.open("rb") as f:
+        for line in f:
+            if line.strip()==b": <<'AFTERBURN_DATA'":
+                break
+        else:
+            raise Stop("Incomplete installer. Download the entire .sh file again.")
+        content=f.read()
+    encoded,marker,tail=content.partition(b"\nAFTERBURN_DATA")
+    if not marker or tail.strip():
+        raise Stop("Installer data is missing or truncated. Download a fresh copy.")
+    raw=base64.b64decode(encoded)
+    del content,encoded
+    if hashlib.sha256(raw).hexdigest()!=EXPECTED:
+        raise Stop("The embedded game did not pass its integrity check. Download a fresh copy.")
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        assets={name:z.read(name) for name in [GAME,LAUNCH,"Afterburn-Guide.txt",*ART]}
+    return assets
+
+def read_optional(path):
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise Stop("Refusing to replace a link or non-file at "+str(path))
+    return path.read_bytes() if path.exists() else None
+
+def valid_game(data):
+    return data and b'afterburn-offline' in data[:1000] and (b'<title>Afterburn</title>' in data[:1000] or '<title>AFTERBURN — REBUILD'.encode() in data[:1000])
+
+def destination(opt,previous):
+    folder=opt.install_dir.expanduser().absolute() if opt.install_dir else HOME/"Games"/"Afterburn"
+    if not opt.install_dir and previous:
+        matches=[identify(e) for e in parse(previous)[1] if identify(e)]
+        if len(matches)==1 and matches[0].parent!=folder:
+            existing=matches[0].parent
+            # Only adopt a folder that actually contains a prior game install.
+            if HOME in existing.parents and existing.resolve()==existing and valid_game(read_optional(existing/GAME)):
+                folder=existing
+    if folder==HOME or not folder.is_absolute() or ".." in folder.parts or folder.is_symlink():
+        raise Stop("Choose a dedicated game folder, for example ~/Games/Afterburn.")
+    if folder.exists() and not folder.is_dir():
+        raise Stop("The install location is not a directory.")
+    return folder
+
+def plan_changes(opt,profile,files):
+    global LAUNCH,GAME
+    grid=profile/"grid"
+    shortcuts=profile/"shortcuts.vdf"
+    previous=read_optional(shortcuts)
+    # Keep the original file URL for local browser saves and Steam Input mapping.
+    if previous and any(identify(e) and identify(e).name=="Launch-Afterburn-Rebuild.sh" for e in parse(previous)[1]):
+        files["Afterburn-Rebuild.html"]=files.pop(GAME)
+        files["Launch-Afterburn-Rebuild.sh"]=files.pop(LAUNCH).replace(b"Afterburn.html",b"Afterburn-Rebuild.html")
+        GAME="Afterburn-Rebuild.html"
+        LAUNCH="Launch-Afterburn-Rebuild.sh"
+    folder=destination(opt,previous)
+    new,app,title=merge(previous,folder,grid)
+    changes=[]
+    def plan(path,data,mode=0o644):
+        old=read_optional(path)
+        if old==data and (data is None or mode!=0o755 or path.stat().st_mode&0o100):
+            return
+        if old is not None and path.parent==folder:
+            if path.name==GAME and not valid_game(old):
+                raise Stop("Unrecognized HTML already at "+str(path))
+            if path.name==LAUNCH and b"afterburn-rebuild-game" not in old:
+                raise Stop("Different launcher already at "+str(path))
+            if path.name in ("Afterburn-Guide.txt","Afterburn-Rebuild-Guide.txt") and not old.startswith(b"AFTERBURN"):
+                raise Stop("A different guide is already at "+str(path))
+        changes.append((path,old,data,mode))
+    plan(folder/GAME,files[GAME])
+    plan(folder/LAUNCH,files[LAUNCH],0o755)
+    plan(folder/("Afterburn-Rebuild-Guide.txt" if GAME=="Afterburn-Rebuild.html" else "Afterburn-Guide.txt"),files["Afterburn-Guide.txt"])
+    for filename,suffix in ART.items():
+        stem=str(app)+suffix
+        target=grid/(stem+".png")
+        # Back up competing file formats for this exact art slot.
+        if grid.is_dir():
+            for alt in grid.glob(stem+".*"):
+                if alt!=target and alt.stem==stem and alt.suffix.lower() in (".jpg",".jpeg",".webp",".png",".ico",".tga"):
+                    plan(alt,None)
+        plan(target,files[filename])
+    if read_optional(shortcuts)!=previous:
+        raise Stop("Steam changed its shortcuts during setup. Exit Steam and retry.")
+    if previous!=new:
+        changes.append((shortcuts,previous,new,0o600))
+    return title,app,folder,changes,previous
+
+def atomic(path,data,mode):
+    if data is None:
+        path.unlink()
+        return
+    fd,tmp=tempfile.mkstemp(prefix=".afterburn-",dir=str(path.parent))
+    try:
+        with os.fdopen(fd,"wb") as f:
+            f.write(data)
+            os.fchmod(f.fileno(),mode)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp,path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+def commit(user,profile,changes,previous):
+    if not changes:
+        return None
+    saved=None
+    prior_modes={}
+    if any(old is not None for p,old,data,mode in changes):
+        parent=HOME/".local/share/Afterburn/backups"/user
+        parent.mkdir(parents=True,exist_ok=True)
+        saved=Path(tempfile.mkdtemp(prefix=time.strftime("%Y%m%d-%H%M%S-"),dir=str(parent)))
+        notes=["AFTERBURN backup. Exit Steam before restoring any files.",
+               "Copy files from this folder to the original paths listed below.",
+               "Restoring shortcuts.vdf will also revert any later changes to your shortcuts.",""]
+        for path,old,data,mode in changes:
+            if old is not None:
+                perm=path.stat().st_mode&0o777
+                prior_modes[path]=perm
+                atomic(saved/path.name,old,perm)
+                notes.append(path.name+" -> "+str(path))
+            else:
+                notes.append("New file -> "+str(path))
+        (saved/"RESTORE.txt").write_text("\n".join(notes)+"\n",encoding="utf8")
+    if steam_running() or read_optional(profile/"shortcuts.vdf")!=previous:
+        raise Stop("Steam opened or its shortcuts changed during setup. Exit Steam and retry.")
+    applied=[]
+    try:
+        for path,old,data,mode in changes:
+            if read_optional(path)!=old:
+                raise Stop("File changed during setup: "+str(path))
+            if path==profile/"shortcuts.vdf" and steam_running():
+                raise Stop("Steam opened during setup. Exit Steam and retry.")
+            path.parent.mkdir(parents=True,exist_ok=True)
+            atomic(path,data,mode)
+            applied.append((path,old,data))
+            if read_optional(path)!=data:
+                raise Stop("Verification failed for "+str(path))
+    except BaseException as ex:
+        failed=[]
+        for p,old,new in reversed(applied):
+            try:
+                if read_optional(p)!=new:
+                    failed.append(str(p))
+                    continue
+                atomic(p,old,prior_modes.get(p,0o600))
+            except (OSError, Stop):
+                failed.append(str(p))
+        if failed:
+            raise Stop("Could not restore all files. Check "+str(saved)+" and "+", ".join(failed)) from ex
+        raise
+    return saved
+
+def browser_available():
+    if any(shutil.which(app) for app in ("microsoft-edge-stable","google-chrome-stable",
+                                        "google-chrome","chromium","chromium-browser")):
+        return True
+    if shutil.which("flatpak"):
+        for app in ("com.microsoft.Edge","com.google.Chrome","org.chromium.Chromium"):
+            try:
+                if subprocess.run(["flatpak","info",app],stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL,timeout=5).returncode==0:
+                    return True
+            except (OSError,subprocess.TimeoutExpired):
+                continue
+    return False
+
+def run():
+    global GUI
+    arguments=argparse.ArgumentParser(prog="Install-Afterburn.sh",
+        description="Install AFTERBURN, its non-Steam shortcut and five artwork files. Run in Desktop Mode.")
+    arguments.add_argument("--dry-run",action="store_true",help="inspect the plan without writing files")
+    arguments.add_argument("--user",help="Steam userdata number or SteamID64")
+    arguments.add_argument("--steam-root",type=Path,help="custom Steam directory containing userdata")
+    arguments.add_argument("--install-dir",type=Path,help="game folder (default ~/Games/Afterburn)")
+    arguments.add_argument("--no-gui",action="store_true",help="terminal messages only")
+    opt=arguments.parse_args(sys.argv[2:])
+    if not opt.no_gui and not opt.dry_run and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        GUI=next((g for g in ("kdialog","zenity") if shutil.which(g)),None)
+    if os.geteuid()==0:
+        raise Stop("Run this script as your regular Deck user, without sudo.")
+    if not Path(BASH).is_file():
+        raise Stop("SteamOS Bash was not found at /usr/bin/bash.")
+    if not opt.dry_run:
+        require_exit()
+    user,profile=select_profile(opt)
+    files=payload(Path(sys.argv[1]))
+    if not valid_game(files[GAME]):
+        raise Stop("Invalid embedded game edition.")
+    # Lock the directory for cooperating installers without creating lock files.
+    fd=os.open(str(profile),os.O_RDONLY|os.O_DIRECTORY)
+    try:
+        try:
+            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Stop("Another setup is working on this Steam profile.")
+        title,app,folder,changes,previous=plan_changes(opt,profile,files)
+        print("Steam user",user," / shortcut",app," /",title)
+        print("Game folder",folder)
+        for path,old,data,mode in changes:
+            print("Back up only" if data is None else "Update" if old is not None else "Create",path)
+        if opt.dry_run:
+            print("Dry run complete. No files changed.")
+            return
+        backup=commit(user,profile,changes,previous)
+    finally:
+        os.close(fd)
+    lines=["Afterburn installed." if changes else "Afterburn is already up to date.",str(folder),""]
+    if not browser_available():
+        lines.extend(["Before playing, install Chromium, Google Chrome or Microsoft Edge from Discover in Desktop Mode.",""])
+    lines.extend(["Return to Gaming Mode. Open Library > Non-Steam > "+title+" and press Play.",
+                  "Leave forced compatibility off."])
+    if backup:
+        lines.extend(["","Backup saved in "+str(backup)])
+    message("\n".join(lines))
+
+try:
+    run()
+except KeyboardInterrupt:
+    message("Setup cancelled.",True)
+    raise SystemExit(130)
+except (Stop,OSError,ValueError,zipfile.BadZipFile,binascii.Error,KeyError) as exc:
+    message("AFTERBURN setup stopped.\n\n"+str(exc),True)
+    raise SystemExit(1)
+
+AFTERBURN_PY
+exit 1

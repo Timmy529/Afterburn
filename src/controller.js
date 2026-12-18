@@ -1,0 +1,158 @@
+// Standard Gamepad API layout. Steam Input presents the Deck as a standard gamepad.
+let padActive=false,controllerKeys=new Set(),lastButtons=[],navAt=0,prevDir=0,padSlot=-1
+let pauseChoice='back',waitForCenter=false
+function panelItems(){
+ return Array.from($('panel').querySelectorAll('button:not(.close):not(:disabled),input:not(:disabled)')).filter(el=>el.getClientRects().length&&!el.closest('[hidden],[inert]'))
+}
+function menuDirection(b,x,y){
+ if(b[12])return -1
+ if(b[13])return 1
+ if(b[14])return -2
+ if(b[15])return 2
+ if(max(abs(x),abs(y))<.35){waitForCenter=false;return 0}
+ if(waitForCenter)return 0
+ if(prevDir&&Math.sign(prevDir)*(abs(prevDir)===1?y:x)>.4&&abs(abs(y)-abs(x))<.23)return prevDir
+ if(max(abs(x),abs(y))<(prevDir?.4:.58))return 0
+ return abs(y)>=abs(x)?Math.sign(y):2*Math.sign(x)
+}
+// Follow visible rows and columns. Vertical travel enters a toggle group
+// at its saved value, horizontal travel never spills into another row.
+function menuNeighbor(items,el,dir){
+ if(!el||!items.includes(el))return items[0]
+ const vertical=abs(dir)===1,sign=Math.sign(dir)
+ if(sub==='pause')return vertical?items[clamp(items.indexOf(el)+sign,0,items.length-1)]:el
+ const rect=b=>{
+  const r=b.getBoundingClientRect()
+  return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height}
+ }
+ const a=rect(el)
+ let score=Infinity,best=el
+ for(let b of items){
+  if(b===el)continue
+  const t=rect(b),dx=t.x-a.x,dy=t.y-a.y
+  const forward=sign*(vertical?dy:dx)
+  if(forward<4)continue
+  const sameRow=abs(dy)<min(a.h,t.h)*.58
+  if(vertical===sameRow)continue
+  const cross=vertical?abs(dx):abs(dy)
+  const gap=vertical?max(0,cross-(a.w+t.w)*.5):cross
+  const cost=forward+gap*.28+cross*.045
+  if(cost<score){score=cost;best=b}
+ }
+ if(vertical&&best!==el){
+  const group=best.closest('.toggles')
+  const on=group?.querySelector('button.on')
+  if(on&&items.includes(on)&&abs(rect(on).y-rect(best).y)<8)best=on
+ }
+ return best
+}
+function openControls(name,previous){
+ const root=$('panel')
+ if(name==='pause'){
+  root.classList.add('pause-panel')
+  const info=document.createElement('div')
+  info.className='pause-info'
+  for(const node of [...root.children])if(!node.matches('.head,.actions'))info.append(node)
+  root.insertBefore(info,root.querySelector('.actions'))
+  if(previous!=='pause'&&previous!=='settings'&&previous!=='guide'&&previous!=='dev'&&previous!=='quit')pauseChoice='back'
+ }
+ if(name!==previous){
+  waitForCenter=true;prevDir=navAt=0
+ }
+ if(!padActive&&name!=='pause')return
+ const first=name==='pause'?root.querySelector('.actions [data-act="'+pauseChoice+'"]'):null
+ const next=first||panelItems()[0]
+ if(padActive){padFocus(next);if(name==='guide')$('overlay').scrollTop=0}
+ else next?.focus({preventScroll:true})
+}
+function padFocus(el){
+ document.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'))
+ if(el){if(sub==='pause')pauseChoice=el.dataset.act;el.classList.add('padfocus');el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})}
+}
+function switchDevice(on){
+ if(padActive===on)return
+ padActive=on;padFocus(null);controllerKeys.clear();stick.x=stick.y=stick.rudder=stick.throttle=0
+ $('app').classList.toggle('pad',on);setTouch()
+ if(on&&sub)padFocus(panelItems().includes(document.activeElement)?document.activeElement:panelItems()[0])
+}
+function padDisconnect(){
+ if(padActive){switchDevice(false);pause()}
+ padSlot=-1;lastButtons=[];prevDir=0
+}
+function padPoll(now){
+ if(document.hidden||!navigator.getGamepads)return
+ let pads
+ try{pads=navigator.getGamepads()}catch{return}
+ let device=pads[padSlot]
+ if(!device&&padSlot!==-1)padDisconnect()
+ if(!device)device=Array.from(pads).find(p=>p?.connected&&p.buttons.length>=10)
+ if(!device)return
+ padSlot=device.index
+ const b=device.buttons.map(v=>v.pressed||v.value>.35),fresh=i=>b[i]&&!lastButtons[i]
+ let x=device.axes[0]||0,y=device.axes[1]||0
+ const dead=a=>abs(a)<T.dead/100?0:Math.sign(a)*min(1,(abs(a)-T.dead/100)/(1-T.dead/100))
+ if(!padActive&&(b.some((v,i)=>v&&!lastButtons[i])||hypot(x,y)>.36))switchDevice(true)
+ if(!padActive)return
+ if(b.some((v,i)=>fresh(i))){Radio.init();heard=true;showMusic()}
+ if(sub==='capture'){
+  const i=b.findIndex((held,k)=>held&&fresh(k)&&k!==16&&k<32)
+  lastButtons=b
+  if(i>=0&&captureSlot?.col===2)finishCapture(i)
+  return
+ }
+ let nextKeys=new Set()
+ const dir=menuDirection(b,x,y)
+ let nav=!!dir&&(dir!==prevDir||now>navAt)
+ if(nav)navAt=now+(dir===prevDir?155:375)
+ prevDir=dir
+ if(sub){
+  const confirm=fresh(0),cancel=fresh(1)||fresh(9)
+  if(cancel)back()
+  else if(nav||confirm){
+   const items=panelItems(),el=items.includes(document.activeElement)?document.activeElement:items[0]
+   if(confirm&&el&&el.tagName!=='INPUT'){
+    const old=sub,ix=items.indexOf(el)
+    el.click()
+    if(sub===old&&sub){
+     const freshItems=panelItems()
+     padFocus(freshItems.find(b=>el.dataset.act&&b.dataset.act===el.dataset.act)||freshItems[ix]||freshItems[0])
+    }
+   }else if(nav&&abs(dir)===2&&el?.tagName==='INPUT'){
+    el.value=clamp(+el.value+Math.sign(dir)*(el.dataset.tune?+el.step:5),+el.min,+el.max)
+    el.dispatchEvent(new Event('input',{bubbles:true}))
+   }else if(nav&&el){
+    const target=menuNeighbor(items,el,dir)
+    if(target!==el){padFocus(target);sfx('tick')}
+    else if(sub==='guide'&&abs(dir)===1)$('overlay').scrollBy(0,dir*120)
+   }
+  }
+ }else if(mode==='home'){
+  if(nav)focusMenu(active+Math.sign(dir))
+  if(fresh(0)||fresh(9))choose(active)
+  if(fresh(5))$('skip').click()
+  if(fresh(2))$('playMusic').click()
+ }else if(mode==='play'||mode==='count'){
+  const buttons=settings.binds[2],keyFor=k=>buttons[actionIndex(k)]
+  if(fresh(keyFor('KeyP')))pause()
+  else{
+   const [turn,pitch,yaw,gas]=settings.axes.map(a=>dead(device.axes[abs(a)-1]||0)*Math.sign(a))
+   const turning=b[keyFor('KeyG')]
+   const shared=(abs(settings.axes[2])<=2)===(abs(settings.axes[3])<=2)
+   stick.rudder=!turning&&(!shared||abs(yaw)>abs(gas)*1.12)?yaw||0:0
+   stick.throttle=!turning&&(!shared||abs(gas)>abs(yaw)*1.12)?-gas||0:0
+   stick.x=turn||0;stick.y=-pitch||0
+   for(let n=0;n<flightActions.length;n++){
+    const i=buttons[n]
+    if(i==null||!b[i])continue
+    let k=flightActions[n][0]
+    nextKeys.add(k)
+    if(fresh(i))pressed.add(k)
+   }
+  }
+ }
+ controllerKeys=nextKeys;lastButtons=b
+}
+window.addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===padSlot)padDisconnect()})
+window.addEventListener('keydown',()=>switchDevice(false))
+window.addEventListener('pointerdown',()=>switchDevice(false))
+

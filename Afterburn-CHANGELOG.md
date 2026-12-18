@@ -1,0 +1,231 @@
+# Afterburn changelog
+
+Versions 1–38, newest first. These summaries were reconstructed from saved builds and their source changes. Each entry describes that release, including features later changed or removed. Commit dates follow the source history.
+
+## v38 · F-22 cover artwork
+
+2026-12-17 · `3edd55a8`
+
+Updated the web and offline covers and Steam library artwork with the approved gray F-22 scene. The new render uses the game’s stepped Mach diamonds. Gameplay is unchanged.
+
+## v37 · Wingman and Dogfight
+
+2026-12-17 · `904340ad`
+
+Gave Wingman co-op its own main-menu button. Dogfight opens First to Five, Elimination, Arms Race and Combat Race. Retained the existing cover.
+
+## v36 · Local split-screen
+
+2026-12-17 · `4caf9893`
+
+Added Wingmen co-op and four competitive modes, independent aircraft paint, horizontal and vertical rotors, and gray F-22 artwork. Moved bosses to every third stage.
+
+## v35 · Threat colors and base resupply
+
+2026-12-17 · `19caeb99`
+
+Missile warnings used the primary color at range and the secondary inside 0.64 seconds. Bombing the base refilled hull, fuel, equipment and secondary ammo while leaving the bomb cooldown running.
+
+## v34 · CRT option
+
+2026-12-17 · `384938e3`
+
+Added an optional display filter with scanlines, RGB separation and a vignette.
+
+## v33 · F-22 silhouette
+
+2026-12-17 · `5d9dd4a8`
+
+Refined the stabilators, fins and flat nozzles. Matched the cover title to the menu’s cyan and orange lettering.
+
+## v32 · In-engine cover
+
+2026-12-17 · `66d58592`
+
+Rendered the F-22 over the city with MiGs, turrets and a bomb site. Added matching Steam Deck artwork.
+
+## v31 · Cyan restored
+
+2026-12-17 · `a5e613b1`
+
+Brightened primary shades and restored the original cyan-blue primary, #32F5FF.
+
+## v30 · HUD color pass
+
+2026-12-17 · `0262401f`
+
+Applied the selected pair to bars and pips and the secondary color to turn arrows. Distinguished roll and parry cues. Removed manual drift mode and the Overdrive impact option.
+
+## v29 · Independent highlights
+
+2026-12-17 · `f4cff8f3`
+
+Offered red, blue, green, purple, orange and gray for either color, with black or white highlights. Removed Jam pads.
+
+## v28 · Two-tone palettes
+
+2026-12-17 · `8564b7d6`
+
+Separated primary and secondary color selection, added orange and white options and applied the pair to exhaust effects.
+
+## v27 · Liberty repaint
+
+2026-12-17 · `6e9969fd`
+
+Changed Liberty to blue with red accents and white highlights. Updated track trim to match.
+
+## v26 · Leech and music shuffle
+
+2026-12-17 · `23756b6b`
+
+Restored eight hull per Leech hit. Added Clear Horizons and Wandering Stars to the six-track race shuffle and improved music preloading.
+
+## v25 · Hull economy
+
+2026-12-17 · `d3471222`
+
+Restored full hull at stage start and raised repair pads to 35%. Limited MAX to fuel and clock benefits. Leech briefly restored fuel.
+
+## v24 · Equipment reset
+
+2026-12-17 · `bbf006d2`
+
+Started each stage with three charges and reset the equipment cooldown. Extra uses came from bombing supply pads.
+
+## v23 · Guided race
+
+2026-12-17 · `7f1873bd`
+
+Brought back Flight School with live HUD drills. Added the heat ring, shrinking bomb reticle, equipment gauge, Mach diamonds and Liberty colors. Widened the beam’s targeting window.
+
+## v22 · Front missile dodges
+
+2026-12-17 · `784ad7be`
+
+Allowed rolls through incoming frontal missiles without ammo credit or a second shot at them. Rear missiles could still overshoot and be destroyed.
+
+## v21 · Heat and clock control
+
+2026-12-17 · `b3fa39b6`
+
+Added primary weapon heat, roll venting and a charge sequence for the beam, which temporarily replaced the gun. MAX style paused the clock. Reclamation repaired hull on a parry.
+
+## v20 · Upgrade rebalance
+
+2026-12-16 · `2848d21a`
+
+Reworked near-miss rewards and emergency reserves. Added free follow-up missiles through Chain Strike and stacking damage for Hellfire.
+
+## v19 · Training retired
+
+2026-12-16 · `7a6fbf08`
+
+Removed the original Flight School and its obsolete HUD lessons from the menu. A race-based course returned in v23.
+
+## v18 · Flare Screen area damage
+
+2026-12-16 · `34cdeec0`
+
+Added incoming side strikes to detonate flares near the aircraft even between enemy salvos. Kept these strikes separate from ordinary homing missiles.
+
+## v17 · Directed energy
+
+2026-12-16 · `d3fd3673`
+
+Replaced Prism on the F-106 with a sustained beam and upgrades for instant lock and multiple targets. Flare Screen began streaming flares with explosive interceptions.
+
+## v16 · Six aircraft kits
+
+2026-12-16 · `2eb372a2`
+
+Assigned a distinct piece of equipment and a matching upgrade path to each of the six fighters.
+
+## v15 · Faster bombing
+
+2026-12-16 · `dabb3625`
+
+Cut bomb cooldown to 15 seconds. Moved equipment and bomb gauges together to the lower right.
+
+## v14 · Boss phases and results
+
+2026-12-16 · `e3357b75`
+
+Extended boss encounters with shield links, exposed targets, turrets, resupply and fighter launches. Bases required bombs. Added MP3 music, an upgrade inventory, results and stat previews, and Quit.
+
+## v13 · Limited equipment
+
+2026-12-15 · `d495b4c1`
+
+Introduced equipment charges, dedicated resupply pads and a 30-second bomb cooldown. Removed breakable walls, integrated crossings into the terrain and reduced MAX fuel regeneration.
+
+## v12 · Lock-on and career tools
+
+2026-12-15 · `6d1fb033`
+
+Added tracking to primary guns and weapon-specific secondary lock requirements. Added pad icons, career reset, equipment upgrade paths and fuel regeneration at MAX style.
+
+## v11 · Delta Dart and radar ceiling
+
+2026-12-15 · `381b70bc`
+
+Replaced the Mirage with the F-106. Added a one-second ceiling warning before repeated SAM strikes, separate leg clocks and time pads. Slowed career progression.
+
+## v10 · Drift exits and terrain
+
+2026-12-15 · `ae3c85bd`
+
+Scaled exit thrust with time spent drifting at an angle. Anchored forest barriers to arches, improved high-speed wall collisions and added a flash on missile hits.
+
+## v9 · Blackout timing
+
+2026-12-15 · `96e18e14`
+
+Stopped Blackout from clearing missiles already on final approach, including missiles crossing that boundary during the same simulation step.
+
+## v8 · Afterburn and Endless Run
+
+2026-12-15 · `7490ee67`
+
+Adopted the Afterburn title. Added timed attack and escape legs, SAM pursuit, evasive enemies, turrets, breakable barriers and rotating arena bosses every fifth stage.
+
+## v7 · Committed drifts
+
+2026-12-15 · `79b561ac`
+
+Held the entry trajectory while steering the nose. Greater drift angles charged fuel faster. Extended parries through the first half of the spin and added proximity beeps, directional chevrons and ammo rewards for interceptions.
+
+## v6 · Controller navigation and parries
+
+2026-12-14 · `8298f228`
+
+Made pause and menu navigation follow button placement. Added a projected drift path, improved missile contact detection and switched successful parries from healing to secondary ammo.
+
+## v5 · Collision recovery
+
+2026-12-14 · `4979ff9a`
+
+Changed crashes to slow and push the jet away while preserving the camera angle. Pilots could burn the full tank in one short burst. Added incoming fire trails.
+
+## v4 · Three distinct landscapes
+
+2026-12-14 · `87c7a7d5`
+
+Added ruined districts, alpine forests, mountain formations and grid boundaries. Glancing hits damaged the hull and deflected the jet. Added optional stronger impact effects.
+
+## v3 · Procedural circuits
+
+2026-12-14 · `7e98da5f`
+
+Raised cruising and boost speeds. Seeded tracks brought head-on MiG attacks, crossing passes, wakes and optional flyover strikes.
+
+## v2 · Longer races
+
+2026-12-14 · `abb38262`
+
+Added sector splits, variable course widths and shortcuts. Hitting relays during the race reduced the boss’s extra armor.
+
+## v1 · First playable release
+
+2026-12-13 · `4b41c29f`
+
+Introduced Rift Duel, World Tour, Flight School, the hangar, settings and adaptive music. Added a four-part download for offline play.
