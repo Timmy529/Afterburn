@@ -55,7 +55,9 @@ jobs:
         run: |
           cd build
           sha256sum Afterburn.html > Afterburn.html.sha256
-          gh release create "v$VERSION" Afterburn.html Afterburn.html.sha256 Install-Afterburn.sh Afterburn-Art.zip \
+          sha256sum Launch-Afterburn.sh > Launch-Afterburn.sh.sha256
+          gh release create "v$VERSION" Afterburn.html Afterburn.html.sha256 Launch-Afterburn.sh Launch-Afterburn.sh.sha256 \
+            Install-Afterburn.sh Afterburn-Art.zip \
             --title "Afterburn v$VERSION" --notes-file ../notes.md --target "$GITHUB_SHA"
         env:
           GH_TOKEN: ${{ github.token }}

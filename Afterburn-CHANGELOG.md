@@ -2,6 +2,12 @@
 
 Versions 1–38, newest first. These summaries were reconstructed from saved builds and their source changes. Each entry describes that release, including features later changed or removed. Commit dates follow the source history.
 
+## v40 · Deck polish and developer updates
+
+2026-12-18
+
+The Steam Deck's built-in controls stay player one when another controller connects. Steam can move the Deck to a different virtual pad at that moment. The game now links each Steam virtual pad to the physical controller it copies, and treats the remaining Steam pads as the Deck. Settings gained a Developer section. It checks GitHub for releases and installs any of them, newer or older. Installing an older release pins it until you resume automatic updates. The launcher now updates itself along with the game. It starts the game in kiosk mode with no browser frame, gestures or exit-fullscreen notice, and sound plays without a click. On the Deck the cursor, scroll bars, right-click menu, zoom and browser shortcuts are hidden, along with the fullscreen button that looked like an empty box. A controller hides the cursor everywhere. Moving up through a long menu now returns to its title, and the right stick scrolls any panel.
+
 ## v39 · Controllers, 2P lobby and updates
 
 2026-12-18

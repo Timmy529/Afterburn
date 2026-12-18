@@ -27,7 +27,7 @@ The default folder is ~/Games/Afterburn. See deck/Afterburn-Guide.txt for contro
 
 The version in package.json is stamped into the game along with the repository name. To publish, raise the version, add a changelog entry and push to GitHub. Then open Actions → Release → Run workflow, or push a matching tag such as `v40.0.0`. The workflow tests and builds the game. Then it publishes a GitHub Release with Afterburn.html, its checksum, the installer and the art.
 
-Installed copies update themselves. Each start, the Deck launcher runs a background check against the repository's latest release. It downloads Afterburn.html, verifies the checksum and version, and replaces the game file in place, keeping saves. The main menu then offers a restart. The repository must be public, because the launcher reads releases without signing in. Launcher changes need a fresh run of Install-Afterburn.sh. Only the game file updates itself.
+Installed copies update themselves. Each start, the Deck launcher runs a background check against the repository's latest release. It downloads Afterburn.html, verifies the checksum and version, and replaces the game file in place, keeping saves. The main menu then offers a restart. The repository must be public, because the launcher reads releases without signing in. From v40 the launcher updates itself too, but it only ever moves forward. While the game runs, the launcher serves a small helper on 127.0.0.1 with a random port and token. Settings → Developer uses it to list releases and install any of them. An older release is pinned in `.pinned-version` until automatic updates resume. A v39 launcher needs one run of the v40 Install-Afterburn.sh to gain these features.
 
 ## Project map
 

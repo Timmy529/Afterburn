@@ -26,14 +26,17 @@ def inline_script(match):
         raise ValueError(f"Escape closing script tags in {path.name} before embedding")
     return b"<script>" + data + b"\n</script>"
 
-def package(html):
+def package(html, version):
     payload = io.BytesIO()
     with zipfile.ZipFile(payload, "w") as archive:
         for name, (date, attr, method, system) in json.loads((DECK/"archive.json").read_text()).items():
             entry = zipfile.ZipInfo(name, tuple(date))
             entry.external_attr, entry.compress_type, entry.create_system = attr, method, system
             path = (ART if name.endswith(".png") else DECK) / name
-            archive.writestr(entry, html if name == "Afterburn.html" else path.read_bytes())
+            data = html if name == "Afterburn.html" else path.read_bytes()
+            if name.endswith(".sh"):
+                data = data.replace(b"@AFTERBURN_VERSION@", version.encode())
+            archive.writestr(entry, data)
     raw = payload.getvalue()
     body = (DECK / "installer.sh.in").read_bytes()
     assert body.count(b"@PAYLOAD_SHA256@") == 1
@@ -80,7 +83,11 @@ def main():
     size = (len(html)+4)//5
     for i in range(5):
         (WEB/f"cartridge-{i}.bin").write_bytes(html[i*size:(i+1)*size])
-    package(html)
+    package(html, version)
+    # The release also carries the launcher, so installed launchers can update themselves.
+    launcher = OUT / "Launch-Afterburn.sh"
+    launcher.write_bytes((DECK / "Launch-Afterburn.sh").read_bytes().replace(b"@AFTERBURN_VERSION@", version.encode()))
+    launcher.chmod(0o755)
     with zipfile.ZipFile(OUT / "Afterburn-Art.zip", "w") as archive:
         for p in sorted(ART.glob("*.png")):
             archive.write(p, p.name)

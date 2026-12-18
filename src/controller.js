@@ -69,7 +69,15 @@ function openControls(name,previous){
 }
 function padFocus(el){
  document.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'))
- if(el){if(sub==='pause')pauseChoice=el.dataset.act;el.classList.add('padfocus');el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})}
+ if(el){if(sub==='pause')pauseChoice=el.dataset.act;el.classList.add('padfocus');el.focus({preventScroll:true});revealItem(el)}
+}
+// Keep the panel title reachable: the first item scrolls to the very top and
+// the last to the very bottom. In between, show the item with some context.
+function revealItem(el){
+ const items=panelItems(),box=$('overlay')
+ if(el===items[0])box.scrollTop=0
+ else if(el===items[items.length-1])box.scrollTop=box.scrollHeight
+ else el.scrollIntoView({block:'nearest'})
 }
 function switchDevice(on){
  if(padActive===on)return
@@ -115,6 +123,9 @@ function padPoll(now){
  if(nav)navAt=now+(dir===prevDir?155:375)
  prevDir=dir
  if(sub){
+  // Right stick scrolls long panels without moving the selection.
+  const ry=device.axes[3]||0
+  if(abs(ry)>.25)$('overlay').scrollTop+=Math.sign(ry)*(abs(ry)-.25)*34
   const confirm=fresh(0),cancel=fresh(1)||fresh(9)
   if(cancel)back()
   else if(nav||confirm){
@@ -132,7 +143,7 @@ function padPoll(now){
    }else if(nav&&el){
     const target=menuNeighbor(items,el,dir)
     if(target!==el){padFocus(target);sfx('tick')}
-    else if(sub==='guide'&&abs(dir)===1)$('overlay').scrollBy(0,dir*120)
+    else if(abs(dir)===1)$('overlay').scrollBy(0,dir*120)
    }
   }
  }else if(mode==='home'){

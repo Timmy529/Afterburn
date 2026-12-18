@@ -85,12 +85,108 @@ function applyUpdate(){
 $('update').onclick=applyUpdate
 $('version').textContent=BUILD.version&&BUILD.version!=='{{version}}'?'v'+BUILD.version:''
 if(location.protocol==='file:'){setTimeout(checkUpdate,3000);setInterval(()=>{if(mode==='home')checkUpdate()},15000)}
+// Developer updates. The Deck launcher runs a helper on 127.0.0.1 while the
+// game is open and announces its port and token in launcher.js beside the
+// game file. Settings > Developer lists releases and installs any of them.
+let launcherInfo=null,releaseState={busy:'',list:null,note:'',installed:''}
+window.afterburnLauncher=info=>{if(info?.port&&info?.token)launcherInfo=info}
+function loadLauncher(){
+ if(location.protocol!=='file:')return
+ const s=document.createElement('script');s.src='launcher.js'
+ s.onload=s.onerror=()=>s.remove();document.head.appendChild(s)
+}
+async function helper(path,method='GET',query=''){
+ if(!launcherInfo)throw new Error('no launcher')
+ const r=await fetch('http://127.0.0.1:'+launcherInfo.port+path+'?token='+encodeURIComponent(launcherInfo.token)+query,{method,cache:'no-store'})
+ const body=await r.json().catch(()=>({}))
+ if(!r.ok)throw new Error(body.error||'Helper error '+r.status)
+ return body
+}
+function releasePanel(){
+ const r=releaseState,v=BUILD.version||'dev'
+ let rows=''
+ if(r.list)rows='<div class="releases">'+r.list.map(x=>{
+  const here=x.version===v,kind=newerVersion(x.version,v)?'Upgrade':here?'Reinstall':'Downgrade'
+  return '<div class="release'+(here?' here':'')+'"><b>v'+x.version+'</b><small>'+[x.date,x.prerelease?'Pre-release':'',here?'Installed':''].filter(Boolean).join(' · ')+'</small>'+
+   (launcherInfo&&!here?btn(kind,'relInstall:'+x.version):'')+'</div>'
+ }).join('')+'</div>'
+ const pinned=r.pinned?'<p class="palette-note">Pinned to v'+r.pinned+'. Automatic updates are paused.</p>':''
+ const helperNote=location.protocol!=='file:'?'Installs need the Steam Deck launcher. This copy runs from the web.':
+  !launcherInfo?'The launcher on this device is older than v40. Run Install-Afterburn.sh from the latest release once to install updates from here.':''
+ return '<div class="eyebrow" style="margin-top:22px">Developer</div>'+
+ '<div class="option"><strong>Version</strong><small>v'+v+(launcherInfo?' · Launcher v'+launcherInfo.launcher:'')+'</small></div>'+
+ '<div class="option"><strong>Releases</strong><div class="toggles">'+btn(r.busy==='check'?'Checking…':'Check for updates','relCheck')+(r.pinned&&launcherInfo?btn('Resume auto updates','relResume'):'')+'</div></div>'+
+ pinned+(r.note?'<p class="palette-note" id="relNote">'+r.note+'</p>':'')+
+ (r.installed?actions(btn('Restart into v'+r.installed,'relRestart',true)):'')+rows+
+ (helperNote?'<p class="palette-note">'+helperNote+'</p>':'<p class="palette-note">Installing an older release pins it until you resume automatic updates. Older versions may ignore newer settings. Your career stays saved.</p>')
+}
+function refreshSettings(focus){
+ if(sub!=='settings')return
+ const y=$('overlay').scrollTop;optionsPage();$('overlay').scrollTop=y
+ const el=$('panel').querySelector('[data-act="'+focus+'"]')||$('panel').querySelector('[data-act="relCheck"]')
+ if(padActive)padFocus(el);else el?.focus({preventScroll:true})
+}
+async function releaseAction(id){
+ const r=releaseState
+ if(r.busy)return
+ if(id==='relRestart'){save();location.reload();return}
+ try{
+  if(id==='relCheck'){
+   r.busy='check';r.note='';refreshSettings(id)
+   if(launcherInfo){
+    const res=await helper('/releases');r.list=res.releases;r.pinned=res.pinned
+   }else{
+    const repo=document.querySelector('meta[name="afterburn-repo"]')?.content
+    const res=await fetch('https://api.github.com/repos/'+repo+'/releases?per_page=40',{headers:{Accept:'application/vnd.github+json'}})
+    if(!res.ok)throw new Error('GitHub answered '+res.status)
+    r.list=(await res.json()).filter(x=>!x.draft&&x.assets?.some(a=>a.name==='Afterburn.html')).map(x=>({version:x.tag_name.replace(/^v/i,''),date:(x.published_at||'').slice(0,10),prerelease:x.prerelease}))
+   }
+   const top=r.list.find(x=>!x.prerelease)
+   r.note=!r.list.length?'No releases yet.':top&&newerVersion(top.version,BUILD.version)?'v'+top.version+' is available.':'You have the latest release.'
+  }else if(id.startsWith('relInstall:')){
+   const v=id.split(':')[1];r.busy='install';r.note='Installing v'+v+'…';refreshSettings(id)
+   const res=await helper('/install','POST','&version='+encodeURIComponent(v))
+   r.installed=res.installed;r.pinned=res.pinned;r.note='v'+res.installed+' is installed. Restart to play it.'
+  }else if(id==='relResume'){
+   r.busy='install';refreshSettings(id)
+   const res=await helper('/resume','POST');r.pinned=null
+   if(res.installed){r.installed=res.installed;r.note='v'+res.installed+' is installed. Restart to play it.'}
+   else r.note='Automatic updates are back on.'
+  }
+ }catch(e){r.note=(launcherInfo?'The launcher did not answer: ':'Could not reach GitHub: ')+e.message}
+ r.busy='';refreshSettings(id==='relCheck'?'relCheck':'relRestart')
+}
+loadLauncher()
+async function syncLauncher(){
+ if(!launcherInfo)return
+ try{const st=await helper('/status');releaseState.pinned=st.pinned}catch{launcherInfo=null}
+}
+setTimeout(syncLauncher,1500)
+
+// Steam Deck launcher mode (#deck): no fullscreen button, no right-click menu,
+// no zoom, hidden cursor and scroll bars. Pad use hides the cursor anywhere.
+const deckMode=/(^|[#&])deck\b/.test(location.hash)
+document.documentElement.classList.toggle('deck',deckMode)
+function fullscreenNow(){return !!document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches||(innerHeight>=screen.height-1&&innerWidth>=screen.width-1)}
+function updateFullButton(){$('full').hidden=deckMode||!document.fullscreenEnabled||fullscreenNow()}
+window.addEventListener('resize',updateFullButton);document.addEventListener('fullscreenchange',updateFullButton)
+window.addEventListener('contextmenu',e=>e.preventDefault())
+window.addEventListener('dragstart',e=>e.preventDefault())
+window.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false})
+window.addEventListener('keydown',e=>{if(deckMode&&(e.ctrlKey||e.metaKey)&&['Equal','Minus','Digit0','NumpadAdd','NumpadSubtract','KeyR','KeyP','KeyS','KeyF','KeyG','KeyU'].includes(e.code))e.preventDefault()},true)
+let cursorTimer=0
+window.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse')return
+ document.documentElement.classList.remove('nocursor');clearTimeout(cursorTimer)
+ if(deckMode)cursorTimer=setTimeout(()=>document.documentElement.classList.add('nocursor'),1600)
+},{passive:true})
+if(deckMode)document.documentElement.classList.add('nocursor')
 function fullScreen(){
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})
 }
 $('full').innerHTML=icon('full');$('full').onclick=fullScreen
-if(!document.fullscreenEnabled)$('full').hidden=true
+updateFullButton()
 $('pause').innerHTML=icon('pause');$('pause').onclick=pause
 Radio.menu(2);showMusic();$('playMusic').setAttribute('aria-label','Play music');$('playMusic').title='Play music'
 window.addEventListener('pointerdown',e=>{
@@ -201,7 +297,8 @@ function schoolResults(g){
 function pausePanel(){
  if(mp){
   Pads.poll()
-  const lost=mp.devices.map((i,k)=>i!=null&&!Pads.byIndex(i)?'P'+(k+1):'').filter(Boolean)
+  const seats=mp.seats||(mp.seats=mp.devices.map(dev=>({dev,src:dev})))
+  const lost=seats.map((x,k)=>seatPad(seats,k)===undefined?'P'+(k+1):'').filter(Boolean)
   panel('pause',mp.coop?'Wingman':'Dogfight','Paused',(lost.length?'<p style="color:var(--hot)">'+lost.join(' and ')+' controller disconnected. Reconnect it, or press a button on another controller, then choose Resume.</p>':'')+actions(btn('Resume','back',true),btn('End match','lpLeave')),true);return
  }
  if(G.school){
@@ -413,7 +510,7 @@ function optionsPage(){
   '<div class="option themes"><strong>Secondary</strong>'+picker('accent',settings.accent,themes.map(([name,,c])=>[name,c]))+'</div>'+
   '<div class="option themes"><strong>Highlights</strong>'+picker('highlight',settings.highlight,[['White',0xffffff],['Black',0x000000]])+'</div>'+
   '<p class="palette-note">'+(settings.theme===1&&settings.accent===0?'Liberty · ':'')+'Secondary colors turns, fuel and incoming missiles. Supply colors stay fixed. Purple + Orange restores the original two-tone afterburners.</p>'+
-  '<div class="option radioSet"><strong>Flight music</strong>'+picker('station',settings.station,channelNames.map(n=>[n]))+'</div><p class="palette-note">'+(settings.station===3?'All six Musinova tracks play once before reshuffling.':'Musinova · '+channelNames[settings.station])+ ' &nbsp; / &nbsp; Boss · Celestial Butterfly by u_199xuihodk &nbsp; / &nbsp; Menu · Final Message by Eberthfern'+'</p>'+slider('Music','music')+slider('Effects','fx')+toggle('HUD detail','fullHUD','Focus','Full')+toggle('Reticle cues','centerCues')+toggle('Health vignette','vignette')+toggle('Enemy directions','contacts')+toggle('Artificial horizon','horizon')+toggle('Closing motion','ring')+toggle('Retro shader','retro')+(!pointerTouch&&!matchMedia('(pointer:coarse)').matches?toggle('Touch controls','touch'):'')+actions(btn('Done','back',true),btn('Dev tuning','dev'),document.fullscreenEnabled?btn('Fullscreen','full'):'',btn(Radio.playing?'Mute music':'Play music','mute'),btn('Export game','export'),btn('Flight log · JSON','exportLog'),mode==='home'?btn('Reset career','careerReset'):'')+'<p id="exportInfo" style="margin-top:16px">Export a standalone HTML copy with all arenas, jets and music. Career progress and settings stay on this device.</p>',true)
+  '<div class="option radioSet"><strong>Flight music</strong>'+picker('station',settings.station,channelNames.map(n=>[n]))+'</div><p class="palette-note">'+(settings.station===3?'All six Musinova tracks play once before reshuffling.':'Musinova · '+channelNames[settings.station])+ ' &nbsp; / &nbsp; Boss · Celestial Butterfly by u_199xuihodk &nbsp; / &nbsp; Menu · Final Message by Eberthfern'+'</p>'+slider('Music','music')+slider('Effects','fx')+toggle('HUD detail','fullHUD','Focus','Full')+toggle('Reticle cues','centerCues')+toggle('Health vignette','vignette')+toggle('Enemy directions','contacts')+toggle('Artificial horizon','horizon')+toggle('Closing motion','ring')+toggle('Retro shader','retro')+(!pointerTouch&&!matchMedia('(pointer:coarse)').matches?toggle('Touch controls','touch'):'')+releasePanel()+actions(btn('Done','back',true),btn('Dev tuning','dev'),document.fullscreenEnabled&&!deckMode?btn('Fullscreen','full'):'',btn(Radio.playing?'Mute music':'Play music','mute'),deckMode?'':btn('Export game','export'),deckMode?'':btn('Flight log · JSON','exportLog'),mode==='home'?btn('Reset career','careerReset'):'')+(deckMode?'':'<p id="exportInfo" style="margin-top:16px">Export a standalone HTML copy with all arenas, jets and music. Career progress and settings stay on this device.</p>'),true)
 }
 function gradeReport(g){return scoreReport(g)}
 function gradeHistory(){
@@ -618,6 +715,7 @@ function action(id){
   return
  }
 
+ if(id.startsWith('rel')){releaseAction(id);return}
  if(id==='inventory'){inventory(sub);return}
  if(sub==='inventory'&&(/^cat[0-4]$/.test(id)||['sPrev','sNext','favor'].includes(id))){
   if(id==='favor'){settings.focus=settings.focus===shelf?-1:shelf;save()}
@@ -742,10 +840,10 @@ function keydown(e){
    const dir={ArrowUp:-1,ArrowDown:1,ArrowLeft:-2,ArrowRight:2}[k]
    const el=menuNeighbor(panelItems(),document.activeElement,dir)
    if(el&&el!==document.activeElement){
-    el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})
+    el.focus({preventScroll:true});revealItem(el)
     if(sub==='pause')pauseChoice=el.dataset.act
     sfx('tick')
-   }else if(sub==='guide'&&abs(dir)===1)$('overlay').scrollBy(0,dir*120)
+   }else if(abs(dir)===1)$('overlay').scrollBy(0,dir*120)
   }
   return
  }
@@ -826,6 +924,27 @@ setInterval(()=>{$('unlock').hidden=!Radio.blocked},500)
 // between matches. dev: null = open seat, -1 = keyboard, n = gamepad index.
 const lobbyState={rule:0,vertical:false,jets:[settings.jet,0],seats:[0,1].map(()=>({dev:null,row:0,ready:false})),launchAt:0}
 const KB=-1
+// Seats hold null (open), KB, a gamepad index, or 'deck': the Steam Deck's
+// built-in controls, which Steam can move between virtual pads at any time.
+const boundPads=(seats,k)=>seats.filter((x,j)=>j!==k&&Number.isInteger(x.dev)&&x.dev>=0).map(x=>x.dev)
+function seatPad(seats,k){
+ const x=seats[k]
+ if(x.dev==null||x.dev===KB)return null
+ if(x.dev==='deck'){
+  const g=Pads.deck(boundPads(seats,k),x.src)
+  if(g)x.src=g.index
+  return g||undefined
+ }
+ return Pads.byIndex(x.dev)||undefined
+}
+function seatOf(r){
+ const seats=lobbyState.seats
+ let k=seats.findIndex(x=>x.dev===r.index)
+ if(k>=0)return k
+ k=seats.findIndex(x=>x.dev==='deck')
+ return k>=0&&Pads.deckMember(r)&&Pads.deck(boundPads(seats,k),seats[k].src)?.members.includes(r)?k:-1
+}
+const joinKey=r=>Pads.deckMember(r)&&!lobbyState.seats.some(x=>x.dev==='deck')?'deck':r.index
 const seatTint=['#54edff','#ffb875'],paintNames=['Body','Stripe','Panels']
 const ruleNotes=['Share targets and the clock. Bomb a red repair pad to revive a wingman. Pick individual upgrades after each stage.','First to five knockouts. Full resupply between duels.','Best of five. One life per round.','First to five wins. Both pilots draft an upgrade each round.','First across the exit or last jet flying wins. Weapons live.']
 const glyph=t=>'<kbd class="glyph">'+t+'</kbd>'
@@ -840,12 +959,14 @@ function localMenu(rule){
  Pads.poll()
  for(const seat of s.seats){
   seat.ready=false;seat.row=0
-  if(seat.dev!=null&&seat.dev!==KB&&!Pads.byIndex(seat.dev))seat.dev=null
+  if(seat.dev!=null&&seat.dev!==KB&&seat.dev!=='deck'&&!Pads.byIndex(seat.dev))seat.dev=null
  }
+ s.seats.forEach((seat,k)=>{if(seat.dev==='deck'&&!seatPad(s.seats,k))seat.dev=null})
  if(!rule)s.jets=s.jets.map((j,i)=>available(j)?j:i?0:settings.jet)
  // The controller that opened the lobby takes the first seat.
- const opener=padActive&&typeof padSlot!=='undefined'?Pads.byIndex(padSlot):null
- if(opener&&s.seats.every(x=>x.dev==null))s.seats[0]={dev:opener.index,row:0,ready:false}
+ let opener=padActive&&typeof padSlot!=='undefined'?Pads.byIndex(padSlot):null
+ if(Pads.isShadow(opener))opener=Pads.byIndex(opener.shadow)
+ if(opener&&s.seats.every(x=>x.dev==null))s.seats[0]={dev:joinKey(opener),src:opener.index,row:0,ready:false}
  lobby()
 }
 const jetChoices=()=>fleet.filter(n=>lobbyState.rule||available(n))
@@ -860,9 +981,10 @@ function cyclePaint(k,row,d){
  save()
 }
 function stockPaint(k){delete (k?settings.wingPaint:settings.paint)[lobbyState.jets[k]];save()}
-function seatDevice(seat){
+function seatDevice(k){
+ const seat=lobbyState.seats[k]
  if(seat.dev===KB)return '⌨ Keyboard'
- return '◉ '+(Pads.byIndex(seat.dev)?.name||'Controller')
+ return '◉ '+(seatPad(lobbyState.seats,k)?.name||(seat.dev==='deck'?'Steam Deck controls':'Controller'))
 }
 function seatCard(k){
  const s=lobbyState,seat=s.seats[k],i=s.jets[k],j=presets[i],skin=livery(i,k),kit=paintFor(i,k)
@@ -878,7 +1000,7 @@ function seatCard(k){
   seat.ready?'<button class="ready on" data-act="lpReady'+k+'">Ready ✓</button>':
   '<button class="ready" data-act="lpReady'+k+'">'+(padActive||seat.dev!==KB?glyph('A'):glyph('Enter'))+' Ready</button>'
  return '<section class="seat'+(joined?' joined':'')+(seat.ready?' isready':'')+'" style="--seat:'+seatTint[k]+'">'+
-  '<header><b class="tagP">P'+(k+1)+'</b><span class="dev">'+(joined?seatDevice(seat):'Open seat')+'</span>'+(joined?'<button class="drop" data-act="lpDrop'+k+'" aria-label="Leave seat P'+(k+1)+'">Leave</button>':'')+'</header>'+
+  '<header><b class="tagP">P'+(k+1)+'</b><span class="dev">'+(joined?seatDevice(k):'Open seat')+'</span>'+(joined?'<button class="drop" data-act="lpDrop'+k+'" aria-label="Leave seat P'+(k+1)+'">Leave</button>':'')+'</header>'+
   '<div class="stage"><canvas class="lpView" data-seat="'+k+'" width="366" height="192" aria-label="P'+(k+1)+' aircraft"></canvas>'+
   '<small>'+j.name+' // '+j.id+'</small>'+(locked?'<em>Locked</em>':'')+'</div>'+
   '<div class="lrow jetrow'+cur(0)+'">'+nudge('lpCycJ'+k,'jet','<b>'+j.name+' <small>'+j.weapon+'</small></b>')+'</div>'+
@@ -915,18 +1037,14 @@ function lobby(note=''){
  drawHangar(performance.now(),true)
 }
 // One event from one device: step is ±1 rows or ±2 values.
-function lobbyInput(dev,c,r){
- const s=lobbyState,k=s.seats.findIndex(x=>x.dev===dev)
+// k is the seat the input belongs to, or -1. r is the pad, null for the keyboard.
+function lobbyInput(k,c,r){
+ const s=lobbyState
  if(k<0){
   if(c.a){
-   // The same press arriving on two devices is one pilot on a mirrored pad.
-   const near=o=>o!==r&&o.lastPress&&Math.abs(o.lastPress-r.lastPress)<60
-   const twin=r&&Pads.list.find(o=>near(o)&&s.seats.some(x=>x.dev===o.index))
-   if(twin){r.mirror=twin.index;return}
    const open=s.seats.findIndex(x=>x.dev==null)
    if(open<0){lobby('Both seats are taken. A pilot can press B to leave.');return}
-   s.seats[open]={dev,row:0,ready:false}
-   if(r)for(const o of Pads.list)if(near(o)&&!s.seats.some(x=>x.dev===o.index))o.mirror=r.index
+   s.seats[open]={dev:r?joinKey(r):KB,src:r?r.index:null,row:0,ready:false}
    sfx('select');lobby()
   }else if(c.b)back()
   return
@@ -971,18 +1089,23 @@ function padStep(r,now){
  nav.dir=dir;lobbyNav.set(r.index,nav)
  return step
 }
+// Steam virtual pads wait 60 ms. If a physical controller reports the same
+// press in that time, the virtual pad is its shadow and the event is dropped.
+const lobbyQueue=[]
 function lobbyPoll(now){
- for(const r of Pads.list){
+ for(const r of [...Pads.list].sort((a,b)=>a.virtual-b.virtual)){
   const step=padStep(r,now)
-  if(r.mirror!=null){
-   const twin=Pads.byIndex(r.mirror)
-   if(twin&&(!r.freshAny||Math.abs(twin.lastPress-r.lastPress)<60))continue
-   r.mirror=null
-  }
   if(!r.freshAny&&!step)continue
-  const f=r.fresh
-  lobbyInput(r.index,{step,a:f[0]||f[9],b:f[1],x:f[2],lb:f[4],rb:f[5],view:f[8]},r)
-  if(sub!=='lobby')return
+  const f=r.fresh,c={step,a:f[0]||f[9],b:f[1],x:f[2],lb:f[4],rb:f[5],view:f[8]}
+  if(r.virtual){lobbyQueue.push({at:now,r,c});continue}
+  lobbyInput(seatOf(r),c,r)
+  if(sub!=='lobby'){lobbyQueue.length=0;return}
+ }
+ while(lobbyQueue.length&&now-lobbyQueue[0].at>=60){
+  const {r,c}=lobbyQueue.shift()
+  if(!Pads.list.includes(r)||Pads.isShadow(r))continue
+  lobbyInput(seatOf(r),c,r)
+  if(sub!=='lobby'){lobbyQueue.length=0;return}
  }
 }
 function lobbyKey(e){
@@ -992,7 +1115,7 @@ function lobbyKey(e){
  e.preventDefault()
  if(e.repeat&&!c.step)return true
  Radio.init();heard=true
- lobbyInput(KB,c,null)
+ lobbyInput(lobbyState.seats.findIndex(x=>x.dev===KB),c,null)
  return true
 }
 function lobbyTick(now){
@@ -1004,12 +1127,13 @@ function closeLocal(){
 function startMatch(){
  const s=lobbyState
  Pads.poll()
- for(const seat of s.seats)if(seat.dev!=null&&seat.dev!==KB&&!Pads.byIndex(seat.dev))Object.assign(seat,{dev:null,ready:false})
+ s.seats.forEach((seat,k)=>{if(seatPad(s.seats,k)===undefined)Object.assign(seat,{dev:null,ready:false})})
  s.launchAt=0
  if(s.seats.some(x=>x.dev==null))return lobby('Both pilots must join first. Press A on a controller or Enter on the keyboard.')
  if(!s.rule&&s.jets.some(i=>!available(i)))return lobby('Select unlocked jets for Wingman. Dogfight includes every jet.')
  s.seats.forEach(x=>x.ready=false)
  openLocal(s.rule,s.jets,s.vertical,s.seats.map(x=>x.dev===KB?null:x.dev))
+ mp.seats=s.seats.map(x=>({dev:x.dev===KB?null:x.dev,src:x.src}))
  const c=mp.canvas=document.createElement('canvas')
  c.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none'
  $('flight').appendChild(c);mp.ctx=c.getContext('2d')
@@ -1019,12 +1143,15 @@ function startMatch(){
 // recently, or to the keyboard when the other seat is not using it.
 function relinkSeats(){
  Pads.poll()
- const d=mp.devices
+ const seats=mp.seats||(mp.seats=mp.devices.map(dev=>({dev,src:dev})))
  for(let k=0;k<2;k++){
-  if(d[k]==null||Pads.byIndex(d[k]))continue
-  const spare=Pads.latest(d.filter(i=>i!=null))
-  d[k]=spare?spare.index:d.includes(null)?d[k]:null
-  lobbyState.seats[k].dev=d[k]==null?KB:d[k]
+  if(seatPad(seats,k)!==undefined)continue
+  const taken=boundPads(seats,k)
+  const spare=Pads.list.filter(r=>!Pads.isShadow(r)&&!taken.includes(r.index)&&r.lastActive).sort((a,b)=>b.lastActive-a.lastActive)[0]
+  if(spare)seats[k]={dev:seats.some(x=>x.dev==='deck')?spare.index:joinKey(spare),src:spare.index}
+  else if(!seats.some(x=>x.dev==null))seats[k]={dev:null,src:null}
+  mp.devices[k]=seats[k].dev
+  lobbyState.seats[k].dev=seats[k].dev==null?KB:seats[k].dev;lobbyState.seats[k].src=seats[k].src
  }
 }
 function localScore(){
@@ -1136,7 +1263,8 @@ function localView(){
 function localFrame(now){
  const m=mp
  Pads.poll(now)
- const devices=m.devices.map(i=>i==null?null:Pads.byIndex(i)||undefined)
+ const seats=m.seats||(m.seats=m.devices.map(dev=>({dev,src:dev})))
+ const devices=seats.map((x,k)=>seatPad(seats,k))
  if(devices.includes(undefined)){pause();return}
  const controls=m.players.map(p=>localControls(p,devices[p.id]))
  if(controls.some(c=>c.pressed.has('KeyP'))){pause();return}
@@ -1158,6 +1286,7 @@ function localFrame(now){
 }
 window.addEventListener?.('gamepaddisconnected',e=>{
  if(sub!=='lobby')return
- const seat=lobbyState.seats.find(x=>x.dev===e.gamepad.index)
+ Pads.poll(performance.now()+.001)
+ const seat=lobbyState.seats.find((x,k)=>x.dev===e.gamepad.index||x.dev==='deck'&&!seatPad(lobbyState.seats,k))
  if(seat){Object.assign(seat,{dev:null,ready:false,row:0});lobbyState.launchAt=0;lobby('A controller disconnected. Press A to rejoin.')}
 })

@@ -549,3 +549,19 @@ footer{letter-spacing:0}
 #update .padonly,.pad #update .keyonly{display:none}
 .pad #update .padonly{display:inline}
 #version{font-size:12px;color:#8b97b5}
+
+/* Console feel: no scroll bars (sticks, D-pad, touch and wheel still scroll),
+   and no cursor while a controller is in use or the Deck mouse sits idle. */
+#overlay,#panel,.guide{scrollbar-width:none}
+#overlay::-webkit-scrollbar,#panel::-webkit-scrollbar{display:none}
+.pad,.pad *,.nocursor,.nocursor *{cursor:none!important}
+img,svg{-webkit-user-drag:none}
+
+/* Settings > Developer release list. */
+.releases{display:grid;gap:6px;margin:10px 0 4px}
+.release{display:grid;grid-template-columns:110px 1fr auto;align-items:center;gap:12px;padding:6px 8px;border-left:3px solid #6b81ae55;background:#111c3799}
+.release b{font:20px Race}
+.release small{font:13px LCD;color:#a9b6d2;text-transform:uppercase}
+.release.here{border-left-color:var(--hot)}
+.release.here b{color:var(--hot)}
+.release .btn{font-size:16px;padding:5px 16px}
