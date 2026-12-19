@@ -2,6 +2,16 @@
 
 Versions 1–38, newest first. These summaries were reconstructed from saved builds and their source changes. Each entry describes that release, including features later changed or removed. Commit dates follow the source history.
 
+## v43 · Controller fixes, None bindings and a PvP missile cooldown
+
+2026-12-19
+
+Controllers read correctly with several connected. A controller's binding prompt now listens only to that pilot's own controller: the one at their lobby seat, or the controller that opened the prompt. A second controller, or Steam's virtual copy of the same one read with a different layout, can no longer slip a press in, and the result names the button and the controller it came from. Classic 12-button D-input pads were read with the Xbox layout, which turned LT into View and other buttons into the wrong names. They now read as D-input. A D-pad axis also counts only after it has been seen centered, so a controller that rests a trigger axis there no longer holds D-pad up, and whatever is bound to it, for a whole match.
+
+Any control can be set to None: press Y on it with a controller, Delete on the keyboard, or choose Set to None in the binding prompt. Moving a button into a None slot leaves the other action on None instead of swapping. With pause on None, Menu still pauses. Controls has a new Test controllers page that shows, live, what each controller sends and how the game reads it, with a layout choice per controller model (Auto, Browser, Xbox (Linux), Linux, D-input / hat) for any pad that still reads wrong.
+
+In PvP, a missile launch at another pilot starts a 2.4 second cooldown (PvP missile cooldown in tuning), longer than a parry takes to recover. Holding fire can no longer bury one parry under a stream of missiles. A successful parry still readies your own missile at once.
+
 ## v42 · Watched quick turn, longer dogfights and arena pads
 
 2026-12-19

@@ -263,7 +263,8 @@ function back(){
 
  if(sub==='draft'){showResults();return}
  if(sub==='results')return
- if(sub==='capture'){finishCapture(null);return}
+ if(sub==='capture'){finishCapture();return}
+ if(sub==='padTest'){controlPanel('','bindTest');return}
  if(sub==='seatHud'){lobby();return}
  if(sub==='bindings'){if(bindFrom==='lobby'){bindFrom='';lobby()}else optionsPage();return}
  if(sub==='bindConfirm'){controlPanel();return}
@@ -440,10 +441,10 @@ function controlPanel(msg='',focus=''){
  const row=(label,items)=>'<div class="controlLine"><span>'+label+'</span>'+items.join('')+'</div>'
  const slot=(id,text,title)=>'<button class="slot" data-act="'+id+'" aria-label="'+title+'">'+text+'</button>'
  const lines=flightActions.map(([id,name],i)=>{
-  if(pad&&prof.binds[i]==null)return ''
+  if(pad&&flightActions[i][4]==null)return ''
   return row(name,(pad?[2]:[0,1]).map(c=>{
    let k=pad?prof.binds[i]:settings.binds[c][i],btn=pad?padName(k):keyName(k)
-   return slot('bind-'+i+'-'+c,btn,name+' · '+(pad?'P'+(player+1)+' pad':c?'Alternate':'Primary')+' · '+(k===''?'Empty':btn))
+   return slot('bind-'+i+'-'+c,btn,name+' · '+(pad?'P'+(player+1)+' pad':c?'Alternate':'Primary')+' · '+(k===''||k==null?'None':btn))
   }))
  }).filter(Boolean)
  if(pad)axisActions.forEach((name,i)=>lines.push(row(name,[
@@ -456,18 +457,98 @@ function controlPanel(msg='',focus=''){
  panel('bindings',bindFrom==='lobby'?'Local multiplayer   /   Inputs':'Flight deck   /   Inputs','Controls',
   '<div class="bindTop"><div class="toggles">'+['Keys + mouse','Pad P1','Pad P2','Pad P3','Pad P4'].map((name,i)=>'<button class="switch '+(i===bindTab?'on':'')+'" data-act="bindTab'+i+'" aria-pressed="'+(i===bindTab)+'">'+name+'</button>').join('')+'</div><span role="status">'+note+'</span></div>'+
   '<div class="bindGrid"><div>'+lines.slice(0,half).join('')+'</div><div>'+lines.slice(half).join('')+'</div></div>'+
-  '<p class="devhelp">'+(pad?'Select a button to rebind it. Select an axis to swap sticks or reverse its direction. A and B still select and go back in menus. '+(player?'P'+(player+1)+' uses this layout in Wingman and Dogfight.':'P1 uses this layout in Wingman and Dogfight, and in solo runs.'):'Select either slot, then press a key or mouse button. Occupied inputs swap. Esc always pauses and the wheel changes throttle. In local multiplayer, whichever pilot joins with the keyboard uses these keys.')+'</p>'+
-  actions(btn('Done','back',true),btn('Restore defaults','bindReset'),player&&!follows?btn('Match P1','bindMatch'):''))
+  '<p class="devhelp">'+(pad?'Select a button to rebind it, or press Y on it to set it to None. Select an axis to swap sticks or reverse its direction. A and B still select and go back in menus. '+(player?'P'+(player+1)+' uses this layout in Wingman and Dogfight.':'P1 uses this layout in Wingman and Dogfight, and in solo runs.'):'Select either slot, then press a key or mouse button. Delete sets the selected slot to None. Occupied inputs swap. Esc always pauses and the wheel changes throttle. In local multiplayer, whichever pilot joins with the keyboard uses these keys.')+'</p>'+
+  actions(btn('Done','back',true),btn('Restore defaults','bindReset'),pad?btn('Test controllers','bindTest'):'',player&&!follows?btn('Match P1','bindMatch'):''))
  if(focus){
   let el=$('panel').querySelector('[data-act="'+focus+'"]')
   if(el){if(padActive)padFocus(el);else el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})}
  }
 }
-function finishCapture(value){
+// undefined cancels; '' (keys) and null (pad) set the slot to None.
+function finishCapture(value,from=''){
  const slot=captureSlot
  if(!slot)return
- const msg=value==null?'Cancelled':assignControl(slot.i,slot.col,value,slot.player)
- controlPanel(msg,slot.id)
+ const msg=value===undefined?'Cancelled':assignControl(slot.i,slot.col,value,slot.player)
+ controlPanel(msg+(from&&value!=null?'  /  '+padName(value)+' on '+from:''),slot.id)
+}
+// Set a slot to None straight from the controls list.
+function clearSlot(id){
+ const [,i,col]=id.split('-').map(Number)
+ if(!Number.isInteger(i)||!Number.isInteger(col))return
+ captureSlot={i,col,id,player:col===2?bindPlayer():0}
+ finishCapture(col===2?null:'')
+}
+// Which controller a pad capture listens to. From a lobby seat, that pilot's
+// own controller. From P1's page, the controller that opened the prompt.
+// Otherwise the first controller pressed, which then holds the prompt. Only
+// one controller ever counts, so a second controller, or Steam's virtual
+// copy of the same one read with another layout, cannot slip a press in.
+function captureDevice(player){
+ const seat=lobbyState.seats[player]
+ if(bindFrom==='lobby'&&seat&&seat.dev!=null&&seat.dev!==KB)return {seat:player}
+ if(player||!padActive)return null
+ let r=Pads.byIndex(padSlot)
+ if(Pads.isShadow(r))r=Pads.byIndex(r.shadow)
+ return r?{index:r.index}:null
+}
+const captureSource=c=>c.seat!=null?seatPad(lobbyState.seats,c.seat)||null:Pads.byIndex(c.index)
+function captureName(c){
+ if(!c)return 'any controller'
+ const d=captureSource(c)
+ return d?(d.name||'controller')+' (#'+d.index+')':'a disconnected controller'
+}
+// Called every frame while a pad capture is open.
+function capturePoll(){
+ const slot=captureSlot
+ if(!slot||slot.col!==2)return
+ slot.prev??={}
+ const sources=slot.dev?[captureSource(slot.dev)].filter(Boolean):Pads.list.filter(r=>!Pads.isShadow(r))
+ for(const d of sources){
+  const key=d.members?'deck':d.index,prev=slot.prev[key]
+  slot.prev[key]=d.b.slice()
+  if(!prev)continue
+  const hits=d.b.map((v,k)=>v&&!prev[k]&&k!==16&&k<32?k:-1).filter(k=>k>=0)
+  if(!hits.length)continue
+  if(hits.length>1){const g=$('grab');if(g)g.textContent='Press one button at a time ('+hits.map(padName).join(' + ')+')';continue}
+  finishCapture(hits[0],(d.name||'controller')+' #'+d.index)
+  return
+ }
+}
+// Live view of every controller: what the browser sends and how the game
+// reads it, with a layout override per controller model for pads read wrong.
+const kindNames={auto:'Auto',standard:'Browser',xpad:'Xbox (Linux)',evdev:'Linux',dinput:'D-input',deck:'Steam Deck',generic:'Generic',hat:'D-input / hat'}
+let testSig=''
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')
+function padTest(focus=''){
+ testSig=''
+ panel('padTest',(bindFrom==='lobby'?'Local multiplayer':'Flight deck')+'   /   Inputs','Controller test',
+  '<p class="devhelp">Press buttons to see how each controller reads. The game binds the names on the Reads as line. If a controller reads wrong, for example a trigger shows as View, pick another layout for it. The choice is kept for that controller model on this device.</p><div id="padTestList" class="padTest"></div>'+actions(btn('Done','back',true)))
+ padTestTick(focus||'-')
+}
+function padTestTick(focus=''){
+ const box=sub==='padTest'&&$('padTestList')
+ if(!box)return
+ const list=Pads.list,sig=list.map(r=>r.index+r.id+r.kind+(Pads.forced(r.id)||'')+r.shadow).join('|')
+ if(sig!==testSig||focus){
+  const keep=focus&&focus!=='-'?focus:document.activeElement?.dataset?.act
+  testSig=sig
+  box.innerHTML=list.length?list.map(r=>{
+   const force=Pads.forced(r.id)||'auto',flags=[r.virtual?'Steam virtual pad':'',r.deckRaw?'Deck controls':'',Pads.isShadow(r)?'copy of #'+r.shadow:''].filter(Boolean)
+   return '<div class="padCard"><div><b>#'+r.index+'  '+esc(r.name)+'</b><small>'+esc(r.id.slice(0,64))+'</small><small>Browser mapping: '+(r.mapping||'none')+'  /  Read as: '+(kindNames[r.kind]||r.kind)+(flags.length?'  /  '+flags.join(', '):'')+'</small></div>'+
+    '<div class="padLive" data-live="'+r.index+'"></div>'+
+    '<div class="toggles" role="group" aria-label="Layout for #'+r.index+'">'+Pads.KINDS.map(k=>'<button class="switch '+(k===force?'on':'')+'" aria-pressed="'+(k===force)+'" data-act="bindKind-'+r.index+'-'+k+'">'+kindNames[k]+'</button>').join('')+'</div></div>'
+  }).join(''):'<p>No controllers found. Press a button on one to wake it.</p>'
+  const el=keep&&box.parentNode.querySelector('[data-act="'+keep+'"]')
+  if(el){if(padActive)padFocus(el);else el.focus({preventScroll:true})}
+ }
+ for(const r of list){
+  const el=box.querySelector('[data-live="'+r.index+'"]')
+  if(!el)continue
+  const raw=r.raw,held=r.b.map((v,i)=>v?(i===16?'Guide':padName(i)):'').filter(Boolean)
+  const rawB=raw?Array.from(raw.buttons).map((b,i)=>b.pressed||b.value>.35?i:-1).filter(i=>i>=0):[]
+  const text='Reads as: '+(held.join(' ')||'nothing held')+'\nRaw buttons: '+(rawB.join(' ')||'none')+'\nRaw axes: '+(raw?Array.from(raw.axes,v=>(v>=0?' ':'')+v.toFixed(2)).join(' '):'')
+  if(el.textContent!==text)el.textContent=text
+ }
 }
 // Opened from a lobby seat: that pilot's controller page, or the keyboard page.
 function seatBindings(k){
@@ -489,7 +570,17 @@ function configure(id){
   save();controlPanel('Defaults restored');return
  }
  if(id==='bindMatch'){settings.padSeats[bindPlayer()]=null;save();controlPanel('P'+bindTab+' now matches P1','bindTab'+bindTab);return}
- if(id==='bindClear'){finishCapture('');return}
+ if(id==='bindClear'){finishCapture(captureSlot?.col===2?null:'');return}
+ if(id==='bindTest'){padTest();return}
+ if(id.startsWith('bindKind-')){
+  const [,ix,kind]=id.split('-'),r=Pads.byIndex(Number(ix))
+  if(r){
+   settings.padLayouts??={}
+   if(kind==='auto')delete settings.padLayouts[r.id];else settings.padLayouts[r.id]=kind
+   save();Pads.reset();Pads.poll(performance.now()+.001)
+  }
+  padTest(id);return
+ }
  if(/^bind(Axis|Flip)/.test(id)){
   const i=+id.slice(-1),axes=ownPad(bindPlayer()).axes
   if(id.startsWith('bindFlip'))axes[i]*=-1
@@ -500,11 +591,12 @@ function configure(id){
   save();controlPanel('Axes saved',id);return
  }
  let [,i,col]=id.split('-');i=Number(i);col=Number(col)
- captureSlot={i,col,id,player:col===2?bindPlayer():0}
- panel('capture',col===2?'Gamepad P'+(bindPlayer()+1):'Keyboard + mouse',flightActions[i][1],
-  '<div id="grab" role="status">'+(col===2?'Press a button on the P'+(bindPlayer()+1)+' controller':'Press a key or click here with a mouse button')+'</div><p class="devhelp">Press Esc to cancel. Reusing an input swaps the two actions. This prompt closes after 12 seconds.</p>'+
-  actions(btn('Cancel','back',true),col===1?btn('Clear alternate','bindClear'):''),true)
- bindTimer=setTimeout(()=>finishCapture(null),12000)
+ const player=col===2?bindPlayer():0,dev=col===2?captureDevice(player):null
+ captureSlot={i,col,id,player,dev}
+ panel('capture',col===2?'Gamepad P'+(player+1):'Keyboard + mouse',flightActions[i][1],
+  '<div id="grab" role="status">'+(col===2?'Press a button on '+captureName(dev):'Press a key or click here with a mouse button')+'</div><p class="devhelp">'+(col===2?'Only '+captureName(dev)+' is listened to. ':'')+'Press Esc to cancel. Reusing an input swaps the two actions, or moves it here if this slot is None. This prompt closes after 12 seconds.</p>'+
+  actions(btn('Cancel','back',true),btn('Set to None','bindClear')),true)
+ bindTimer=setTimeout(()=>finishCapture(),12000)
 }
 window.addEventListener('pointerdown',e=>{
  if(sub!=='capture'||captureSlot?.col===2||e.pointerType!=='mouse'||e.target.closest('[data-act]')||e.button>4)return
@@ -838,15 +930,16 @@ function keydown(e){
  if(sub==='capture'){
   e.preventDefault()
   if(e.repeat)return
-  if(e.code==='Escape'){finishCapture(null);return}
+  if(e.code==='Escape'){finishCapture();return}
   if(captureSlot.col===2)return
-  if(e.code==='Delete'&&captureSlot.col===1){finishCapture('');return}
+  if(e.code==='Delete'){finishCapture('');return}
   let k=normalizeCode(e.code)
   if(canBind(k))finishCapture(k)
   else $('grab').textContent='Reserved key. Try another input or press Esc.'
   return
  }
  if(e.metaKey||e.altKey||e.code==='Tab')return
+ if(sub==='bindings'&&(e.code==='Delete'||e.code==='Backspace')&&/^bind-\d+-\d$/.test(document.activeElement?.dataset?.act||'')){e.preventDefault();clearSlot(document.activeElement.dataset.act);return}
  let k=e.code
  if(k==='Escape'||sub==='pause'&&k!=='Enter'&&k!=='Space'&&lookupAction(normalizeCode(k))==='KeyP'){
   if(e.repeat)return
@@ -1408,6 +1501,8 @@ function localControls(p,device){
     const k=flightActions[i][0];down.add(k);if(!p.buttons.has(k))edge.add(k)
    }
   })
+  const menu=padPauseButton(prof.binds)
+  if(menu>=0&&device.b[menu]){down.add('KeyP');if(!p.buttons.has('KeyP'))edge.add('KeyP')}
   p.buttons=down
  }
  return {keys:down,pressed:edge,axis}

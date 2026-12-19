@@ -12,7 +12,17 @@ const Pads=(()=>{
  let list=[],stamp=-1
  const on=v=>!!v&&(v.pressed||v.value>.35)
  const num=v=>Number.isFinite(v)?v:0
- function hat(A,i){return A.length>i+1?[num(A[i]),num(A[i+1])]:[0,0]}
+ // A hat axis counts only once it has been seen centered. Some controllers
+ // put a trigger, resting at -1, where the hat should be, which otherwise
+ // reads as D-pad up held for the whole match.
+ function hat(rec,A,i){
+  if(A.length<=i+1)return [0,0]
+  return [i,i+1].map(j=>{
+   const v=num(A[j])
+   if(Math.abs(v)<.5)rec.rest['h'+j]=true
+   return rec.rest['h'+j]?v:0
+  })
+ }
  function trigger(rec,A,i){
   // Linux trigger axes rest at -1. Until a resting value shows up, only a
   // clear pull counts, so a centered axis never reads as a held trigger.
@@ -20,14 +30,19 @@ const Pads=(()=>{
   if(v<-.5)rec.rest[i]=true
   return rec.rest[i]?v>-.3:v>.5
  }
+ // Layouts a player can force from the pad test page, per controller name,
+ // when the guess below reads a controller wrong.
+ const KINDS=['auto','standard','xpad','evdev','hat']
+ const forced=id=>{try{const k=settings.padLayouts?.[id];return KINDS.includes(k)&&k!=='auto'?k:''}catch{return ''}}
  function layout(p,rec){
   const B=Array.from(p.buttons,on),A=Array.from(p.axes,num),b=new Array(17).fill(false)
-  if(p.mapping==='standard'){
+  const force=forced(p.id)
+  if(force==='standard'||!force&&p.mapping==='standard'){
    for(let i=0;i<17;i++)b[i]=!!B[i]
    return {b,axes:[A[0]||0,A[1]||0,A[2]||0,A[3]||0],kind:'standard'}
   }
   const id=p.id.toLowerCase(),deck=/28de/.test(id)&&/1205/.test(id)
-  if(deck||B.length>=17){
+  if(force==='evdev'||!force&&(deck||B.length>=17)){
    // Linux hid-steam and other evdev pads with digital triggers and D-pad:
    // A B X Y LB RB LT RT View Menu Guide L3 R3 Up Down Left Right.
    const order=[0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,16,10]
@@ -35,22 +50,27 @@ const Pads=(()=>{
    const sticks=deck||A.length<6?[0,1,2,3]:[0,1,3,4]
    return {b,axes:sticks.map(i=>A[i]||0),kind:deck?'deck':'evdev'}
   }
-  if(B.length>=13){
+  // Xbox-style pads (the xpad driver, Steam's virtual pad) report exactly
+  // 11 buttons. Twelve is the classic D-input pad: LT and RT as buttons 6 and
+  // 7, then View, Menu, L3, R3, with no Guide. Read with the Xbox layout,
+  // its LT showed up as View.
+  if(force==='hat'||!force&&B.length>=12){
    // Evdev pads with digital trigger buttons and a hat switch.
    for(let i=0;i<10;i++)b[i]=!!B[i]
-   b[16]=!!B[10];b[10]=!!B[11];b[11]=!!B[12]
-   const [hx,hy]=hat(A,A.length>=8?6:A.length-2)
+   if(B.length===12){b[10]=!!B[10];b[11]=!!B[11]}
+   else{b[16]=!!B[10];b[10]=!!B[11];b[11]=!!B[12]}
+   const [hx,hy]=hat(rec,A,A.length>=8?6:A.length-2)
    b[12]=hy<-.5;b[13]=hy>.5;b[14]=hx<-.5;b[15]=hx>.5
-   return {b,axes:(A.length>=6?[0,1,3,4]:[0,1,2,3]).map(i=>A[i]||0),kind:'evdev'}
+   return {b,axes:(A.length>=8?[0,1,3,4]:[0,1,2,3]).map(i=>A[i]||0),kind:B.length===12?'dinput':'evdev'}
   }
   // Linux xpad order (Xbox pads and Steam Input's virtual pad):
   // buttons A B X Y LB RB View Menu Guide L3 R3,
   // axes LX LY LT RX RY RT HatX HatY.
   for(let i=0;i<6;i++)b[i]=!!B[i]
   b[8]=!!B[6];b[9]=!!B[7];b[16]=!!B[8];b[10]=!!B[9];b[11]=!!B[10]
-  if(A.length>=6){
+  if(A.length>=6||force==='xpad'){
    b[6]=trigger(rec,A,2);b[7]=trigger(rec,A,5)
-   const [hx,hy]=hat(A,6)
+   const [hx,hy]=hat(rec,A,6)
    b[12]=hy<-.5;b[13]=hy>.5;b[14]=hx<-.5;b[15]=hx>.5
    return {b,axes:[A[0],A[1],A[3],A[4]],kind:'xpad'}
   }
@@ -82,6 +102,7 @@ const Pads=(()=>{
     seen.set(p.index,rec)
    }
    const {b,axes,kind}=layout(p,rec)
+   rec.mapping=p.mapping
    rec.prev=rec.b.length?rec.b:rec.prev
    rec.fresh=b.map((v,i)=>v&&!rec.prev[i])
    rec.freshAny=rec.fresh.some(Boolean)
@@ -160,5 +181,7 @@ const Pads=(()=>{
   for(const r of list)if(r.lastActive&&!exclude.includes(r.index)&&(!best||r.lastActive>best.lastActive))best=r
   return best
  }
- return {poll,byIndex,latest,label,deck,deckMember,isShadow,external,get list(){return list}}
+ // Forget a controller's records so a new forced layout starts clean.
+ const reset=()=>{seen.clear();stamp=-1}
+ return {poll,byIndex,latest,label,deck,deckMember,isShadow,external,reset,KINDS,forced,get list(){return list}}
 })()

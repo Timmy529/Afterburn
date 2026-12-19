@@ -84,6 +84,9 @@ function launchRack(e,follow=null){
  if(!free&&!follow)g.ammo--
  if(free&&!follow&&run.tier>=3)count=2
  if(!follow)g.missCD=delay*(free&&run.tier>=2?.6:1)*Math.pow(.88,run.mods.rack||0)
+ // Against another pilot a launch waits longer than a parry takes to come
+ // back, so a held trigger cannot bury one parry under a stream of missiles.
+ if(!follow&&e.pilot!=null)g.missCD=max(g.missCD,T.pvpMissile*Math.pow(.88,run.mods.rack||0))
  sfx(j===2?'swarm':'missile')
  if(e.pilot!=null){localMissile(e,speed*1.5,damage*(j===2?3:1),c);return}
  let targets=[e]

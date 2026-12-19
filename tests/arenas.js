@@ -89,6 +89,17 @@ openLocal(1,[0,3],false)
 const first=mp.layout
 localStage();assert.equal(mp.layout,(first+1)%arenaNames.length)
 // Comeback: only the round loser drafts, and best of three ends at two wins.
+// A missile at another pilot waits out the PvP cooldown; a Sidewinder alone
+// would be ready again in under a third of a second.
+{
+ openLocal(1,[0,3],false);const [a,b]=mp.players
+ seat(a);run.secondary=1;run.mods.rack=0;G.ammo=5;G.missCD=0;mp.active=0
+ const before=b.g.bolts.length
+ launchRack(b.proxy)
+ assert.equal(b.g.bolts.length,before+1,'the rival sees one missile')
+ assert(G.missCD>=T.pvpMissile-1e-9&&T.pvpMissile>T.success,'PvP launch cooldown outlasts a parry')
+ hudOverride=null;mp=null
+}
 openLocal(COMEBACK,[0,3],false,[],3)
 assert(mp.arena);assert.equal(mp.goal,2)
 const before=mp.layout

@@ -43,5 +43,37 @@ assert.equal(Pads.byIndex(8).shadow,1,'identical input links the Steam pad to th
 sv.buttons[2].pressed=false;tick();tick()
 for(let i=0;i<14;i++)tick()
 assert.equal(Pads.byIndex(8).shadow,null,'a shadow whose held buttons disagree is released')
+// A trigger sitting where the hat should be rests at -1. It must never read
+// as D-pad up held for a whole match.
+const odd={index:5,id:'Odd pad (Vendor: 1111 Product: 2222)',mapping:'',connected:true,buttons:btns(11),axes:[0,0,-1,0,0,-1,0,-1]}
+devices=[odd];tick();tick()
+assert(!Pads.byIndex(5).b[12],'a hat axis resting at -1 is not D-up')
+// A layout forced per controller model replaces the guess.
+settings.padLayouts={[odd.id]:'standard'};Pads.reset()
+odd.buttons[6].pressed=true;tick()
+assert.equal(Pads.byIndex(5).kind,'standard');assert(Pads.byIndex(5).b[6],'forced browser order reads button 6 as LT')
+odd.buttons[6].pressed=false;delete settings.padLayouts[odd.id];Pads.reset();tick()
+assert.equal(Pads.byIndex(5).kind,'xpad')
+// A classic 12-button D-input pad: LT is button 6, not View.
+const di={index:6,id:'Generic USB Joystick (Vendor: 0079 Product: 0006)',mapping:'',connected:true,buttons:btns(12),axes:[0,0,0,0,0,0,0,-1]}
+devices=[di];tick();di.buttons[6].pressed=di.buttons[11].pressed=true;tick()
+assert.equal(Pads.byIndex(6).kind,'dinput')
+assert.deepEqual(Pads.byIndex(6).b.map((v,i)=>v?i:-1).filter(i=>i>=0),[6,11],'LT and R3, and no D-up from the resting axis')
+di.buttons[6].pressed=di.buttons[11].pressed=false
+// Any button control can be None, and Menu still pauses when pause is None.
+{
+ const saved=JSON.stringify(settings.binds),seats=JSON.stringify(settings.padSeats)
+ const air=actionIndex('KeyC'),drift=actionIndex('Space'),pause=actionIndex('KeyP')
+ assert.equal(assignControl(air,2,null),'Set to None');assert.equal(settings.binds[2][air],null)
+ assert(checkBinds(settings.binds))
+ assert.equal(assignControl(drift,2,1),'Assigned',"B is free once air brake is None")
+ assert.equal(assignControl(air,2,1),'Drift is now None','taking a button into a None slot leaves the other None')
+ assert.equal(settings.binds[2][drift],null)
+ assert.equal(assignControl(pause,2,null),'Set to None');assert.equal(padPauseButton(settings.binds[2]),9)
+ assert.equal(assignControl(air,0,''),'Set to None');assert(checkBinds(settings.binds))
+ assert.equal(assignControl(2,2,null,1),'Set to None');assert.equal(settings.padSeats[1].binds[2],null)
+ assert(!checkPad(settings.binds[2].map((k,i)=>flightActions[i][4]==null?3:k)),'stick rows never take a button')
+ settings.binds=JSON.parse(saved);settings.padSeats=JSON.parse(seats)
+}
 return 'pads passed'
 })()

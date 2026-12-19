@@ -68,6 +68,7 @@ tuningGroup('Incoming fire',[
  ['launch','Minimum range (m)',315,100,500,5],['msl','Missile speed',172,80,370],
  ['mslGain','Late speed gain %',19,0,65],['warning','Launch lead time (s)',1.53,.45,2,.01],
  ['life','Missile lifetime (s)',6.5,2,14,.1],['mslHit','Missile damage',10,1,35],['pvp','PvP damage %',50,10,150],
+  ['pvpMissile','PvP missile cooldown (s)',2.4,.3,8,.05],
  ['volley','Gun burst gap (s)',1.22,.25,3,.01],['chip','Chip damage',2,0,8],
  ['bullet','Tracer speed',670,300,1200,10],['fireCD','Per jet cooldown (s)',4,.5,10,.05],
  ['mercy','Hit protection (s)',.82,.2,2,.01],['ping','Proximity alerts (s)',3.6,.4,6,.1],['beep','Warning volume %',67,0,100],['ring','Arrow pulse size %',90,50,130],['attitude','Pitch bars opacity %',66,20,100]

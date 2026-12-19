@@ -92,6 +92,15 @@ function padDisconnect(){
 function padPoll(now){
  if(document.hidden||!navigator.getGamepads)return
  Pads.poll(now)
+ if(sub==='padTest')padTestTick()
+ // A pad capture reads its own controller, whichever pad drives the menus.
+ if(sub==='capture'&&captureSlot?.col===2){
+  capturePoll()
+  // Held buttons stay held when the list comes back, so the press that was
+  // just bound does not also select the slot again.
+  lastButtons=(Pads.byIndex(padSlot)||Pads.latest())?.b?.slice()||[]
+  return
+ }
  let device=Pads.byIndex(padSlot)
  if(!device&&padSlot!==-1)padDisconnect()
  // Follow whichever pad was used last. Idle or mirrored devices never steal focus.
@@ -120,9 +129,7 @@ function padPoll(now){
  if(!padActive){lastButtons=b;return}
  if(b.some((v,i)=>fresh(i))){Radio.init();heard=true;showMusic()}
  if(sub==='capture'){
-  const i=b.findIndex((held,k)=>held&&fresh(k)&&k!==16&&k<32)
   lastButtons=b
-  if(i>=0&&captureSlot?.col===2)finishCapture(i)
   return
  }
  let nextKeys=new Set()
@@ -135,7 +142,9 @@ function padPoll(now){
   const ry=device.axes[3]||0
   if(abs(ry)>.25)$('overlay').scrollTop+=Math.sign(ry)*(abs(ry)-.25)*34
   const confirm=fresh(0),cancel=fresh(1)||fresh(9)
-  if(cancel)back()
+  const slot=document.activeElement?.dataset?.act||''
+  if(sub==='bindings'&&fresh(3)&&/^bind-\d+-\d$/.test(slot))clearSlot(slot)
+  else if(cancel)back()
   else if(nav||confirm){
    const items=panelItems(),el=items.includes(document.activeElement)?document.activeElement:items[0]
    if(confirm&&el&&el.tagName!=='INPUT'){
@@ -162,7 +171,7 @@ function padPoll(now){
   if(fresh(2))$('playMusic').click()
  }else if(mode==='play'||mode==='count'){
   const buttons=settings.binds[2],keyFor=k=>buttons[actionIndex(k)]
-  if(fresh(keyFor('KeyP')))pause()
+  if(fresh(padPauseButton(buttons)))pause()
   else{
    const [turn,pitch,yaw,gas]=settings.axes.map(a=>dead(device.axes[abs(a)-1]||0)*Math.sign(a))
    const turning=b[keyFor('KeyG')]

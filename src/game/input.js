@@ -34,13 +34,14 @@ function keyName(k){return keyNames[k]||k.replace(/^(Key|Digit|Arrow)/,'').repla
 function checkPad(b){
  if(!Array.isArray(b)||b.length!==flightActions.length)return false
  const p=b.filter(i=>i!=null)
- return b.every((k,i)=>flightActions[i][4]==null?k===null:Number.isInteger(k)&&k>=0&&k<32&&k!==16)&&new Set(p).size===p.length
+ // Stick-driven rows stay null. Any button row can be null too: None.
+ return b.every((k,i)=>k===null||flightActions[i][4]!=null&&Number.isInteger(k)&&k>=0&&k<32&&k!==16)&&new Set(p).size===p.length
 }
 const checkAxes=a=>Array.isArray(a)&&a.length===4&&a.every(Number.isInteger)&&a.map(Math.abs).sort().join()==='1,2,3,4'
 function checkBinds(b){
  if(!Array.isArray(b)||b.length!==3||!b.every(v=>Array.isArray(v)&&v.length===flightActions.length))return false
  const both=[...b[0],...b[1]].filter(Boolean)
- return b[0].every(canBind)&&b[1].every(k=>k===''||canBind(k))&&new Set(both).size===both.length&&checkPad(b[2])
+ return b[0].every(k=>k===''||canBind(k))&&b[1].every(k=>k===''||canBind(k))&&new Set(both).size===both.length&&checkPad(b[2])
 }
 if(!checkBinds(settings.binds))settings.binds=[0,1,2].map(defaultsFor)
 if(!checkAxes(settings.axes))settings.axes=[1,2,3,4]
@@ -59,13 +60,20 @@ function ownPad(player){
  return settings.padSeats[player]??={binds:settings.binds[2].slice(),axes:settings.axes.slice()}
 }
 const axisName=i=>axisNames[abs(settings.axes[i])-1]+(settings.axes[i]<0?' INV':'')
-const padName=i=>padNames[i]||'P'+(i+1)
+const padName=i=>i==null?'None':padNames[i]||'P'+(i+1)
+// The pad button that pauses: the bound one, or Menu when pause is set to
+// None and Menu does nothing else, so a pad can always reach the menu.
+function padPauseButton(binds){
+ const i=binds[actionIndex('KeyP')]
+ return i!=null?i:binds.includes(9)?-1:9
+}
 const actionIndex=k=>flightActions.findIndex(a=>a[0]===k)
 function binding(k,pad=padActive){
  const i=actionIndex(k)
  if(!pad)return keyName(settings.binds[0][i]).toUpperCase()
  const idx=settings.binds[2][i]
- return idx!=null?padName(idx).toUpperCase():axisName(k==='KeyW'||k==='KeyS'?1:2)
+ if(idx!=null)return padName(idx).toUpperCase()
+ return flightActions[i][4]==null?axisName(k==='KeyW'||k==='KeyS'?1:2):'—'
 }
 function inputHint(k,t){return touch?t:binding(k)}
 function keyPair(l,r){return binding(l,false)+' / '+binding(r,false)}
@@ -90,33 +98,38 @@ function flightRelease(code){
  physicalKeys.delete(code)
  if(action&&![...physicalKeys.values()].includes(action))keys.delete(action)
 }
+function moved(row,old,value){
+ if(value==null||value==='')return 'Set to None'
+ if(row<0)return 'Assigned'
+ return old==null||old===''?flightActions[row][1]+' is now None':'Swapped with '+flightActions[row][1]
+}
 function assignControl(i,col,value,player=0){
  if(col===2&&player){
   const b=padProfile(player).binds.slice(),old=b[i]
   if(old===value)return 'Unchanged'
-  const row=b.indexOf(value)
+  const row=value==null?-1:b.indexOf(value)
   if(row>=0)b[row]=old
   b[i]=value
   if(!checkPad(b))return 'Pick another input'
   ownPad(player).binds=b;save()
-  return row>=0?'Swapped with '+flightActions[row][1]:'Assigned'
+  return moved(row,old,value)
  }
  const b=settings.binds.map(a=>a.slice()),old=b[col][i]
  if(old===value)return 'Unchanged'
  let swap=''
  for(let j of col===2?[2]:[0,1]){
-  const row=value===''?-1:b[j].indexOf(value)
+  const row=value===''||value==null?-1:b[j].indexOf(value)
   if(row<0)continue
-  if(!old&&j===0){
+  if(!old&&j===0&&col===1){
    if(!b[1][row])return 'Already assigned. Select a primary slot to swap.'
    b[0][row]=b[1][row];b[1][row]=''
   }else b[j][row]=old
-  swap='Swapped with '+flightActions[row][1]
+  swap=moved(row,old,value)
  }
  b[col][i]=value
  if(!checkBinds(b))return 'Pick another input'
  settings.binds=b;save()
- return swap||'Assigned'
+ return swap||moved(-1,old,value)
 }
 const keys=new Set(),pressed=new Set(),stick={x:0,y:0}
 const held=(...ks)=>ks.some(k=>keys.has(k)||(!mp&&typeof controllerKeys!=="undefined"&&controllerKeys.has(k))),tap=(...ks)=>ks.some(k=>pressed.has(k))

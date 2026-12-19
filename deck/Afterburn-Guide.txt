@@ -59,7 +59,9 @@ arena has eight supply pads (hull, ammo, fuel and gear). Bomb one to raid
 it; it recharges for everyone 30 seconds later. Click the selected rule
 again, or press L3 (I on the keyboard), to read what each rule does. The
 pilot who drafts an upgrade uses the same upgrade bay as a solo run, and
-only their controller works there.
+only their controller works there. After a missile at another pilot,
+the launcher waits 2.4 seconds before the next one, longer than a parry
+takes to recover, so every missile in a duel can be parried.
 
 UPDATES
 Each time Afterburn starts, it checks GitHub for a newer release in the
@@ -202,6 +204,15 @@ Pause               Esc             Menu
 Quick turn loops up and over, rolls upright on the way down and levels
 out on the reverse heading at the same altitude. It recharges for 3
 seconds after it ends. Manual steer has no quick turn: loop yourself.
+
+Settings / Edit controls changes the layout. Any control can be set to
+None: press Y on it with a controller, Delete on the keyboard, or choose
+Set to None while it waits for a button. A controller's binding prompt
+listens only to that pilot's own controller. Test controllers shows what
+each connected controller sends and what the game reads. If a button
+reads wrong (for example LT shows as View), pick another layout for that
+controller there: Browser, Xbox (Linux), Linux or D-input / hat. The
+choice is kept for that controller model.
 
 Hold boost until the tank runs dry, or release to save fuel. A full stock
 F-14 tank lasts about 1.65 seconds before pickups and upgrades. Brake or
