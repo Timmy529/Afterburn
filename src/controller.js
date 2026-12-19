@@ -92,7 +92,11 @@ function padDisconnect(){
 function padPoll(now){
  if(document.hidden||!navigator.getGamepads)return
  Pads.poll(now)
- if(sub==='padTest')padTestTick()
+ if(sub==='padTest'){
+  padTestTick()
+  // While recording a report, controllers only feed the recording.
+  if(padRec&&!padRec.done){reportTick(now);lastButtons=(Pads.byIndex(padSlot)||Pads.latest())?.b?.slice()||[];return}
+ }
  // A pad capture reads its own controller, whichever pad drives the menus.
  if(sub==='capture'&&captureSlot?.col===2){
   capturePoll()

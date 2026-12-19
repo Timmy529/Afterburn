@@ -216,8 +216,12 @@ Set to None while it waits for a button. A controller's binding prompt
 listens only to that pilot's own controller. Test controllers shows what
 each connected controller sends and what the game reads. If a button
 reads wrong (for example LT shows as View), pick another layout for that
-controller there: Browser, Xbox (Linux), Linux or D-input / hat. The
+controller there: Browser, Xbox (Linux), Linux, Linux 15 / 8BitDo or
+D-input / hat. The
 choice is kept for that controller model.
+Record a report, on the same page, asks for each button in turn on the
+controller that misbehaves and writes down what every device sends. Copy
+it, save it to Downloads or open it as a GitHub issue to share it.
 
 Hold boost until the tank runs dry, or release to save fuel. A full stock
 F-14 tank lasts about 1.65 seconds before pickups and upgrades. Brake or

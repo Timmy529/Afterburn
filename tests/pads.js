@@ -60,6 +60,34 @@ devices=[di];tick();di.buttons[6].pressed=di.buttons[11].pressed=true;tick()
 assert.equal(Pads.byIndex(6).kind,'dinput')
 assert.deepEqual(Pads.byIndex(6).b.map((v,i)=>v?i:-1).filter(i=>i>=0),[6,11],'LT and R3, and no D-up from the resting axis')
 di.buttons[6].pressed=di.buttons[11].pressed=false
+// An 8BitDo in D-input mode (15 buttons with gaps) and Steam's copy of it.
+// Their layouts differ, so held buttons never match, but every press lands
+// on both: after three presses they pair, the copy stops counting as Deck
+// controls, and the 8BitDo reads through the copy.
+{
+ const bd={index:2,id:'8BitDo Pro 2 (Vendor: 2dc8 Product: 6006)',mapping:'',connected:true,buttons:btns(15),axes:[0,0,0,0,0,0,0,0]}
+ const cp={index:3,id:'Microsoft X-Box 360 pad 1 (Vendor: 28de Product: 11ff)',mapping:'',connected:true,buttons:btns(11),axes:[0,0,-1,0,0,-1,0,0]}
+ const dk={index:4,id:'Microsoft X-Box 360 pad 0 (Vendor: 28de Product: 11ff)',mapping:'',connected:true,buttons:btns(11),axes:[0,0,-1,0,0,-1,0,0]}
+ devices=[bd,cp,dk];tick();tick()
+ assert.equal(Pads.byIndex(2).kind,'gapped')
+ bd.buttons[8].pressed=true;tick()
+ assert(Pads.byIndex(2).b[6],'gapped layout: raw 8 is LT')
+ bd.buttons[8].pressed=false;tick()
+ const press=(rawB,rawC)=>{bd.buttons[rawB].pressed=true;cp.buttons[rawC].pressed=true;tick();bd.buttons[rawB].pressed=false;cp.buttons[rawC].pressed=false;for(let i=0;i<8;i++)tick()}
+ press(0,0);press(3,2);press(4,3)
+ assert.equal(Pads.byIndex(3).shadow,2,'timing pairs the copy with its controller')
+ assert(!Pads.deckMember(Pads.byIndex(3)),'the copy is no longer Deck controls')
+ assert(Pads.deckMember(Pads.byIndex(4)),'the Deck pad still is')
+ bd.buttons[9].pressed=true;cp.axes[5]=1;tick()
+ assert.equal(Pads.byIndex(2).via,3);assert(Pads.byIndex(2).b[7]&&Pads.byIndex(2).fresh[7],'RT read through the copy')
+ bd.buttons[9].pressed=false;cp.axes[5]=-1;for(let i=0;i<8;i++)tick()
+ // A second person pressing on the Deck pad alone never pairs it.
+ for(let k=0;k<4;k++){dk.buttons[0].pressed=true;tick();dk.buttons[0].pressed=false;for(let i=0;i<8;i++)tick()}
+ assert.equal(Pads.byIndex(4).shadow,null)
+ // Two lone presses on the controller release the pair.
+ for(let k=0;k<2;k++){bd.buttons[1].pressed=true;tick();bd.buttons[1].pressed=false;for(let i=0;i<8;i++)tick()}
+ assert.equal(Pads.byIndex(3).shadow,null,'lone presses release the pair')
+}
 // Any button control can be None, and Menu still pauses when pause is None.
 {
  const saved=JSON.stringify(settings.binds),seats=JSON.stringify(settings.padSeats)

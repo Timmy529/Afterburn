@@ -264,7 +264,7 @@ function back(){
  if(sub==='draft'){showResults();return}
  if(sub==='results')return
  if(sub==='capture'){finishCapture();return}
- if(sub==='padTest'){controlPanel('','bindTest');return}
+ if(sub==='padTest'){padRec=null;controlPanel('','bindTest');return}
  if(sub==='seatHud'){lobby();return}
  if(sub==='bindings'){if(bindFrom==='lobby'){bindFrom='';lobby()}else optionsPage();return}
  if(sub==='bindConfirm'){controlPanel();return}
@@ -516,24 +516,28 @@ function capturePoll(){
 }
 // Live view of every controller: what the browser sends and how the game
 // reads it, with a layout override per controller model for pads read wrong.
-const kindNames={auto:'Auto',standard:'Browser',xpad:'Xbox (Linux)',evdev:'Linux',dinput:'D-input',deck:'Steam Deck',generic:'Generic',hat:'D-input / hat'}
+const kindNames={auto:'Auto',standard:'Browser',xpad:'Xbox (Linux)',evdev:'Linux',gapped:'Linux 15 / 8BitDo',dinput:'D-input',deck:'Steam Deck',generic:'Generic',hat:'D-input / hat'}
 let testSig=''
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')
 function padTest(focus=''){
  testSig=''
  panel('padTest',(bindFrom==='lobby'?'Local multiplayer':'Flight deck')+'   /   Inputs','Controller test',
-  '<p class="devhelp">Press buttons to see how each controller reads. The game binds the names on the Reads as line. If a controller reads wrong, for example a trigger shows as View, pick another layout for it. The choice is kept for that controller model on this device.</p><div id="padTestList" class="padTest"></div>'+actions(btn('Done','back',true)))
+  (padRec&&!padRec.done?'<div id="recPrompt" class="recPrompt" role="status"></div><p class="devhelp">Recording every controller. Press each button it asks for on the one controller that misbehaves. A step with no press moves on after 9 seconds. Menus ignore the controllers until you stop.</p>'+actions(btn('Skip step','bindRecSkip'),btn('Stop','bindRecStop',true)):
+   padRec?.done?'<p class="devhelp">Report ready. Copy it into the chat, save it to Downloads, or open it as a GitHub issue I can read.</p><textarea id="recText" class="recText" readonly></textarea><p id="recNote" role="status"></p>'+actions(btn('Copy report','bindRecCopy',true),btn('Save file','bindRecSave'),btn('Open GitHub issue','bindRecIssue'),btn('New recording','bindRecord')):
+   '<p class="devhelp">Press buttons to see how each controller reads. The game binds the names on the Reads as line. If a controller reads wrong, for example a trigger shows as View, pick another layout for it. The choice is kept for that controller model on this device. Record a report walks through every button and writes down what each device sends, to share for a fix.</p>')+
+  '<div id="padTestList" class="padTest"></div>'+actions(btn('Done','back',!padRec),padRec?'':btn('Record a report','bindRecord')))
+ if(padRec?.done)$('recText').value=reportText()
  padTestTick(focus||'-')
 }
 function padTestTick(focus=''){
  const box=sub==='padTest'&&$('padTestList')
  if(!box)return
- const list=Pads.list,sig=list.map(r=>r.index+r.id+r.kind+(Pads.forced(r.id)||'')+r.shadow).join('|')
+ const list=Pads.list,sig=list.map(r=>r.index+r.id+r.kind+(Pads.forced(r.id)||'')+r.shadow+'~'+r.via).join('|')
  if(sig!==testSig||focus){
   const keep=focus&&focus!=='-'?focus:document.activeElement?.dataset?.act
   testSig=sig
   box.innerHTML=list.length?list.map(r=>{
-   const force=Pads.forced(r.id)||'auto',flags=[r.virtual?'Steam virtual pad':'',r.deckRaw?'Deck controls':'',Pads.isShadow(r)?'copy of #'+r.shadow:''].filter(Boolean)
+   const force=Pads.forced(r.id)||'auto',flags=[r.virtual?'Steam virtual pad':'',r.deckRaw?'Deck controls':'',Pads.isShadow(r)?'Steam copy of #'+r.shadow:'',r.via!=null?'read through Steam copy #'+r.via:''].filter(Boolean)
    return '<div class="padCard"><div><b>#'+r.index+'  '+esc(r.name)+'</b><small>'+esc(r.id.slice(0,64))+'</small><small>Browser mapping: '+(r.mapping||'none')+'  /  Read as: '+(kindNames[r.kind]||r.kind)+(flags.length?'  /  '+flags.join(', '):'')+'</small></div>'+
     '<div class="padLive" data-live="'+r.index+'"></div>'+
     '<div class="toggles" role="group" aria-label="Layout for #'+r.index+'">'+Pads.KINDS.map(k=>'<button class="switch '+(k===force?'on':'')+'" aria-pressed="'+(k===force)+'" data-act="bindKind-'+r.index+'-'+k+'">'+kindNames[k]+'</button>').join('')+'</div></div>'
@@ -550,6 +554,112 @@ function padTestTick(focus=''){
   if(el.textContent!==text)el.textContent=text
  }
 }
+// Controller report: a guided recording of what every connected device
+// sends while one button at a time is pressed, and what the game reads from
+// it. The text can be copied, saved, or opened as a GitHub issue to share.
+const reportSteps=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','D-up','D-down','D-left','D-right','Left stick right','Left stick down','Right stick right','Right stick down']
+let padRec=null
+function rawPads(){try{return Array.from(navigator.getGamepads?.()||[]).filter(p=>p?.connected)}catch{return []}}
+const rawSnap=p=>({b:Array.from(p.buttons,b=>!!(b.pressed||b.value>.35)),a:Array.from(p.axes,v=>Number.isFinite(v)?v:0)})
+function startReport(){
+ const now=performance.now(),devices=rawPads().map(p=>({index:p.index,id:p.id,mapping:p.mapping,buttons:p.buttons.length,axes:p.axes.length,rest:Array.from(p.axes,v=>+(+v||0).toFixed(2))}))
+ padRec={step:0,start:now,stepAt:now,quietAt:0,seen:false,devices,base:{},prev:{},events:[],
+  steps:reportSteps.map(name=>({name,raw:new Set(),read:new Set()}))}
+ // Buttons already down when recording starts are listed, then ignored
+ // until released, so a stuck one cannot hold a step open.
+ padRec.stuck={}
+ for(const p of rawPads()){const s=rawSnap(p);padRec.base[p.index]=s.a;padRec.prev[p.index]=s;padRec.stuck[p.index]=s.b.slice()
+  const d=padRec.devices.find(d=>d.index===p.index);if(d)d.held=s.b.map((v,i)=>v?i:-1).filter(i=>i>=0)}
+ padTest('bindRecStop')
+}
+function reportTick(now){
+ const R=padRec
+ if(!R||R.done)return
+ const step=R.steps[R.step]
+ let active=false
+ const note=(idx,tag)=>{
+  step.raw.add('#'+idx+' '+tag)
+  if(R.events.length<600)R.events.push([round(now-R.start),idx,tag])
+ }
+ for(const p of rawPads()){
+  const s=rawSnap(p),prev=R.prev[p.index]||{b:[],a:[]},base=R.base[p.index]||(R.base[p.index]=s.a.slice())
+  if(!R.devices.some(d=>d.index===p.index&&d.id===p.id))R.devices.push({index:p.index,id:p.id,mapping:p.mapping,buttons:p.buttons.length,axes:p.axes.length,rest:s.a.map(v=>+v.toFixed(2)),late:true})
+  const stuck=R.stuck[p.index]||(R.stuck[p.index]=[])
+  s.b.forEach((v,i)=>{if(!v)stuck[i]=false;else if(!stuck[i]){active=true;if(!prev.b[i])note(p.index,'b'+i)}})
+  s.a.forEach((v,i)=>{
+   const off=v-(base[i]||0),was=(prev.a[i]??base[i])-(base[i]||0)
+   if(abs(off)>.5){active=true;if(abs(was)<=.5)note(p.index,'a'+i+(off>0?'+':'-'))}
+  })
+  R.prev[p.index]=s
+  const rec=Pads.byIndex(p.index)
+  if(rec)rec.b.forEach((v,i)=>{if(v)step.read.add('#'+p.index+' '+(i===16?'Guide':padName(i)))})
+  if(rec)rec.axes.forEach((v,i)=>{if(abs(v)>.5)step.read.add('#'+p.index+' '+axisNames[i]+(v>0?'+':'-'))})
+ }
+ if(active){R.seen=true;R.quietAt=now}
+ const idle=R.seen?now-R.quietAt>380:now-R.stepAt>9000
+ if(!idle&&now-R.stepAt>12000)step.raw.add('(step timed out with input held)')
+ if(idle||now-R.stepAt>12000)nextReportStep(now)
+ const el=$('recPrompt')
+ if(el){
+  const text=R.done?'':'Step '+(R.step+1)+' of '+R.steps.length+':  press '+R.steps[R.step].name+'  on ONE controller, then let go'
+  if(el.textContent!==text)el.textContent=text
+ }
+}
+function nextReportStep(now){
+ const R=padRec
+ R.step++;R.seen=false;R.stepAt=now
+ if(R.step>=R.steps.length){R.done=true;padTest('bindRecCopy')}
+}
+// Presses that land on two devices within 60 ms: a controller and Steam's
+// copy of it, which the game should treat as one controller.
+function reportPairs(R){
+ const presses=R.events.filter(e=>e[2][0]==='b'||e[2].length>2)
+ const pairs=new Map()
+ for(const a of presses)for(const b of presses){
+  if(b[1]<=a[1]||abs(a[0]-b[0])>=60)continue
+  const k='#'+a[1]+' + #'+b[1];pairs.set(k,(pairs.get(k)||0)+1)
+ }
+ const count=i=>presses.filter(e=>e[1]===i).length
+ return [...pairs].map(([k,n])=>{const [x,y]=k.match(/\d+/g).map(Number);return k+': '+n+' together ('+count(x)+' and '+count(y)+' presses)'})
+}
+function reportText(){
+ const R=padRec
+ const version=document.querySelector('meta[name="afterburn-version"]')?.content||'?'
+ const lines=['Afterburn v'+version+' controller report  '+new Date().toISOString(),'Browser: '+navigator.userAgent,'','Devices:']
+ for(const d of R.devices){
+  const rec=Pads.byIndex(d.index)
+  lines.push(' #'+d.index+'  '+d.id,'     mapping='+(d.mapping||'none')+'  buttons='+d.buttons+'  axes='+d.axes+'  read as='+(rec?rec.kind:'skipped')+(rec?.virtual?'  steam-virtual':'')+(rec?.deckRaw?'  deck-raw':'')+(Pads.isShadow(rec)?'  copy-of-#'+rec.shadow+'('+rec.linkBy+')':'')+(rec?.via!=null?'  read-via-#'+rec.via:'')+(Pads.deckMember(rec)?'  deck-member':'')+(d.late?'  joined-late':''),'     resting axes: '+d.rest.join(' ')+(d.held?.length?'   held at start: b'+d.held.join(' b'):''))
+ }
+ lines.push('','Steps (raw input per device  /  what the game read):')
+ for(const s of R.steps)lines.push(' '+s.name+':  '+([...s.raw].join(', ')||'nothing')+'   /   '+([...s.read].join(', ')||'nothing'))
+ const pairs=reportPairs(R)
+ lines.push('','Same-moment presses on two devices:',...(pairs.length?pairs.map(p=>' '+p):[' none']))
+ lines.push('','Layout overrides: '+JSON.stringify(settings.padLayouts||{}),'Lobby seats: '+JSON.stringify(lobbyState.seats.map(x=>x.dev)))
+ return lines.join('\n')
+}
+function reportAction(id){
+ if(id==='bindRecord'){startReport();return}
+ if(id==='bindRecSkip'){if(padRec&&!padRec.done)nextReportStep(performance.now());return}
+ if(id==='bindRecStop'){padRec=null;padTest('bindRecord');return}
+ const text=reportText()
+ if(id==='bindRecCopy'){
+  navigator.clipboard?.writeText(text).then(()=>tellReport('Copied. Paste it into the chat.'),()=>{const t=$('recText');t?.select();tellReport('Select all and copy the text below.')})
+ }
+ if(id==='bindRecSave'){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}))
+  a.download='afterburn-controllers-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.txt';document.body.appendChild(a);a.click();a.remove()
+  tellReport('Saved to Downloads as '+a.download)
+ }
+ if(id==='bindRecIssue'){
+  const repo=document.querySelector('meta[name="afterburn-repo"]')?.content||'timmy529/afterburn'
+  // Long prefilled links get refused, so trim the text to fit about 7 KB.
+  let n=text.length,body=''
+  do{body=encodeURIComponent('```\n'+text.slice(0,n)+(n<text.length?'\n[cut, use Save file for the rest]':'')+'\n```');n=floor(n*.85)}while(body.length>7000&&n>200)
+  window.open('https://github.com/'+repo+'/issues/new?title='+encodeURIComponent('Controller report')+'&body='+body,'_blank')
+  tellReport('Opened GitHub. Sign in if asked, then select Create.')
+ }
+}
+function tellReport(t){const el=$('recNote');if(el)el.textContent=t}
 // Opened from a lobby seat: that pilot's controller page, or the keyboard page.
 function seatBindings(k){
  const seat=lobbyState.seats[k]
@@ -571,7 +681,8 @@ function configure(id){
  }
  if(id==='bindMatch'){settings.padSeats[bindPlayer()]=null;save();controlPanel('P'+bindTab+' now matches P1','bindTab'+bindTab);return}
  if(id==='bindClear'){finishCapture(captureSlot?.col===2?null:'');return}
- if(id==='bindTest'){padTest();return}
+ if(id==='bindTest'){padRec=null;padTest();return}
+ if(id.startsWith('bindRec')){reportAction(id);return}
  if(id.startsWith('bindKind-')){
   const [,ix,kind]=id.split('-'),r=Pads.byIndex(Number(ix))
   if(r){
