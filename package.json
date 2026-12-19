@@ -1,7 +1,7 @@
 {
   "name": "afterburn",
   "private": true,
-  "version": "43.0.0",
+  "version": "44.0.0",
   "repository": "Timmy529/Afterburn",
   "scripts": {
     "build": "python3 build.py",

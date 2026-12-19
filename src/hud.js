@@ -29,6 +29,45 @@ function corners(x,y,w,h,col,l,thick){
   let a=x+w*s,b=y+h*t;c.moveTo(a-l*s,b);c.lineTo(a,b);c.lineTo(a,b-l*t)
  }c.stroke()
 }
+// Four L brackets on a square of half size d, turned by angle a. At 45°
+// they read as a diamond, upright as a box with the crosshair lines cut.
+function brackets(x,y,d,a,col,l,thick){
+ const c=ctx,p=k=>{const t=a+PI/4+k*PI/2;return [x+Math.SQRT2*d*cos(t),y+Math.SQRT2*d*sin(t)]}
+ c.lineWidth=thick;c.strokeStyle=col;c.lineCap='square';c.beginPath()
+ for(let k=0;k<4;k++){
+  const [ax,ay]=p(k),[bx,by]=p(k+1),[zx,zy]=p(k+3),f=l/(2*d)
+  c.moveTo(ax+(zx-ax)*f,ay+(zy-ay)*f);c.lineTo(ax,ay);c.lineTo(ax+(bx-ax)*f,ay+(by-ay)*f)
+ }
+ c.stroke();c.lineCap='butt'
+}
+// Lock colors follow the loadout: one per primary (its tracer hue) and one
+// per secondary (its missile hue). When a pairing lands too close, missile
+// lock goes white so the two never read alike.
+const gunInks=['#ffd84a','#ff6f9a','#5ff2ff','#ffa43a','#c08cff','#b1ff72']
+const missileInks=['#ff4a3a','#ffffff','#4a9bff','#b46bff','#36ffc8','#ff55ce']
+const gunInk=()=>gunInks[run.primary]||lime
+function rackInk(){
+ const a=gunInk(),b=missileInks[run.secondary]||'#ffed71'
+ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),[p,q]=[rgb(a),rgb(b)]
+ return hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])<120?white:b
+}
+// Target marks, no text needed. Tracking: a thin diamond. Gun lock: the
+// diamond turns upright into a box of four green L's. Missile lock: a
+// crosshair with a dot on the target inside it.
+function lockMarks(g,x,y,d,hot,lock){
+ const gun=g.gunLocked||g.locked,turn=gun?easeIn(clamp((g.lock-gunTime())/.14,0,1)):0
+ const a=PI/4*(1-turn),size=d*(1.06-.16*turn)
+ brackets(x,y,size,a,'#050d22b0',d*.55,gun?6:4.5)
+ brackets(x,y,size,a,gun?gunInk():hot,d*.55,gun?3.2:1.8)
+ if(!g.locked)return
+ const r0=d*.22,r1=d*.62
+ for(const [s,t] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  line(x+s*r0,y+t*r0,x+s*r1,y+t*r1,'#050d22b0',5)
+  line(x+s*r0,y+t*r0,x+s*r1,y+t*r1,lock,2.6)
+ }
+ ctx.beginPath();ctx.arc(x,y,max(2.6,d*.075),0,TAU);ctx.fillStyle=lock;ctx.fill()
+ ctx.lineWidth=1.5;ctx.strokeStyle='#050d22b0';ctx.stroke()
+}
 function ring(x,y,r,col,l=1,s=-PI/2,t=PI*1.5){
  ctx.beginPath();ctx.arc(x,y,r,s,t);ctx.strokeStyle=col;ctx.lineWidth=l;ctx.stroke()
 }
@@ -276,7 +315,7 @@ function sightCues(g,w,h){
  c.restore()
 }
 function guidance(g,w,h,u){
- let cx=w/2,cy=h*cam.cy,hot=ink(),mult=activeKit(g,5)||g.dewCharge?beamBox:1,bw=h*cam.f*T.width*mult,bh=h*cam.f*T.height*mult,lock=g.locked?'#ffed71':hot
+ let cx=w/2,cy=h*cam.cy,hot=ink(),mult=activeKit(g,5)||g.dewCharge?beamBox:1,bw=h*cam.f*T.width*mult,bh=h*cam.f*T.height*mult,lock=g.locked?rackInk():hot
  let alertY=g.boss?max(146,h*.19):h*.164
  let center=(s,y,p=22,col=white)=>label(s,cx,y,p,col,'center')
  if(mult!==1||settings.fullHUD||g.school||g.enemy||g.fire)corners(cx,cy,bw,bh,'#081b32a8',24,5)
@@ -329,10 +368,10 @@ function guidance(g,w,h,u){
   if(z<3||!linked&&z>(g.scan?1620:lockRange())||x<10||x>w-10||y<10||y>h-10)continue
   if(e===g.enemy&&aimVisible(g,e)){
    let d=clamp(h*cam.f*11/z,20,58)
-   corners(x,y,d,d,g.gunLocked?lime:hot,15,3)
-   if(z<=rackRange()+T.chase||linked)ring(x,y,d*.91,lock,2,-PI/2,-PI/2+TAU*min(1,g.lock/lockTime(g)))
-   bar(x-28,y-d-11,56,5,e.hp/e.max,secondaryInk(),1)
-   if((abs(x-cx)>159||!g.bolts.some(a=>!a.kind&&!a.chip&&!a.pass))&&(abs(x-cx)>159||abs(y-d-23-h*.18)>36||!g.noticeT))label((g.locked?'LOCK':g.gunLocked?'GUN':e.pattern==='joust'?'HEAD ON':(e.label||e.type).toUpperCase())+' '+round(dist(e.p,g.p))+'M',x,y-d-23,19,lock,'center','Mono')
+   lockMarks(g,x,y,d,hot,lock)
+   if((z<=rackRange()+T.chase||linked)&&!g.locked)ring(x,y,d*1.18,rackInk(),2,-PI/2,-PI/2+TAU*min(1,g.lock/lockTime(g)))
+   bar(x-28,y-d*1.18-11,56,5,e.hp/e.max,secondaryInk(),1)
+   if((abs(x-cx)>159||!g.bolts.some(a=>!a.kind&&!a.chip&&!a.pass))&&(abs(x-cx)>159||abs(y-d-23-h*.18)>36||!g.noticeT))label((g.locked||g.gunLocked?'':(e.pattern==='joust'?'HEAD ON':(e.label||e.type).toUpperCase())+' ')+round(dist(e.p,g.p))+'M',x,y-d*1.18-23,19,lock,'center','Mono')
    }else if(linked){
     corners(x,y,12,12,'#6bffec',6,2)
     line(x-3,y,x+3,y,'#ffe567',2)

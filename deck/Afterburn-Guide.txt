@@ -137,10 +137,15 @@ Violet diamond pads give two equipment charges. Each bomb takes 15 seconds
 to reload, even on a miss.
 
 LOCK AND LOAD
-Green brackets show gun tracking. The small inner ring fills as the
-gun heats up. Four gold arcs close around it as the bomb recharges.
-They turn green when you can bomb a pad or the site. The ring on an
-enemy tracks secondary lock. Ease off the trigger
+Target marks need no reading. A thin diamond tracks the enemy you aim
+at. At gun lock it turns upright into a box of four L brackets in your
+primary's color, and your shots steer to the target. The ring around
+it fills toward missile lock in your secondary's color. At missile lock
+a crosshair with a dot appears inside the box. Each primary and each
+secondary has its own color (a pairing that would look alike shows
+missile lock in white). The small inner ring under the crosshair fills
+as the gun heats up. Four gold arcs close around it as the bomb
+recharges. They turn green when you can bomb a pad or the site. Ease off the trigger
 to cool down. At full heat the gun vents for 1.2s. Combat Roll instantly
 vents and resets gun reload. Settings / Primary heat disables heat.
 Reclamation repairs the damage a parried missile would deal after armor,
@@ -230,7 +235,8 @@ angle fills the bar in 5 seconds, or 80 degrees in 2 seconds. Minimum
 angled time is 0.32 seconds on a course and 0.50 seconds in an arena.
 
 The left bar beside the horizon shows hull. The right shows fuel. Each
-pip under the crosshair is one secondary launch. A gold target ring means locked.
+pip under the crosshair is one secondary launch. A crosshair on the target means
+missile lock.
 Spend carefully. The rack carries over between Endless Run stages.
 
 A missile impact flashes white and red. Disable Impact flashes in

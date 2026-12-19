@@ -2,6 +2,12 @@
 
 Versions 1–38, newest first. These summaries were reconstructed from saved builds and their source changes. Each entry describes that release, including features later changed or removed. Commit dates follow the source history.
 
+## v44 · Lock marks without words
+
+2026-12-19
+
+Gun lock and missile lock read at a glance. A thin diamond tracks the enemy you aim at. At gun lock it turns upright into a box of four L brackets, the crosshair lines cut from a square. A ring fills toward missile lock, and at missile lock a crosshair with a center dot appears on the target inside the box. The GUN and LOCK words are gone; the tag above the target shows only range once locked. Gun lock takes your primary's color and missile lock your secondary's, each weapon with its own (Minigun yellow, Scatter pink, Lance cyan, Ripper orange, Pulse violet, Twin cannon lime; Hellfire red, Sidewinder white, Micros blue, Blackout purple, Chain mint, Leech magenta). A pairing that would look alike shows missile lock in white. Arena supply pads now always place all eight.
+
 ## v43 · Controller fixes, None bindings and a PvP missile cooldown
 
 2026-12-19

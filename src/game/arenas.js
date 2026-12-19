@@ -145,8 +145,9 @@ function arenaPads(g,rnd){
  const clear=(x,z)=>hypot(x,z)<1300&&!g.solids.some(o=>abs(o.p[0]-x)<o.s[0]+75&&abs(o.p[2]-z)<o.s[2]+75)&&
   !g.rotors.some(r=>hypot(r.p[0]-x,r.p[2]-z)<r.r+110)&&!pads.some(m=>hypot(m.p[0]-x,m.p[2]-z)<260)
  kinds.forEach((supply,k)=>{
-  for(let tries=0;tries<40;tries++){
-   const a=turn+k*TAU/8+(rnd()-.5)*.5,r=640+rnd()*520,x=sin(a)*r,z=cos(a)*r
+  // Near its own bearing first, then anywhere, so every arena gets all eight.
+  for(let tries=0;tries<240;tries++){
+   const a=turn+k*TAU/8+(rnd()-.5)*(tries<40?.5:TAU),r=(tries<120?640:520)+rnd()*(tries<120?520:700),x=sin(a)*r,z=cos(a)*r
    if(!clear(x,z)||!clear(-x,-z))continue
    for(const s of [1,-1])pads.push({kind:'BOMB',label:supply.toUpperCase(),supply,cache:true,p:[s*x,12,s*z],zone:T.zone*.9,radius:36,c:padColors[supply],ready:0})
    break
