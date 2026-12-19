@@ -2,6 +2,16 @@
 
 Versions 1–38, newest first. These summaries were reconstructed from saved builds and their source changes. Each entry describes that release, including features later changed or removed. Commit dates follow the source history.
 
+## v42 · Watched quick turn, longer dogfights and arena pads
+
+2026-12-19
+
+The quick turn is now a smooth, watched maneuver: a half Cuban eight. The jet pitches up past inverted, bleeding speed until it hangs over the top, then rolls upright on the dive back and eases level at the altitude it started from, picking its speed back up. Every rotation and the airspeed ease in and out. The camera stops chasing, glides to a stop beside the path and watches the jet go up and over, then turns to follow it as it rolls past and settles back into the chase on the new heading. The whole path is planned before it starts. Near a ceiling, structure or rotor it loops downward instead, and with no room either way it falls back to the flat turn. The cooldown now runs from the end of the maneuver (3 seconds), so it can't be chained. Manual steer has no quick turn: those pilots loop and roll themselves.
+
+Dogfights last longer. A new PvP damage tuning value (50%) scales every gun and missile hit between pilots, so a sustained, on-target gun kill now takes roughly 3.5 to 7.5 seconds instead of 1.7 to 3. Each arena also has eight supply pads, hull, ammo, fuel and gear in mirrored pairs, placed in the open. Bomb one to raid it. Pads are shared by every pilot and recharge 30 seconds after use.
+
+When a pilot drafts in Comeback or Arms race, they get the same upgrade bay as a solo run, with the jet, stat tabs and before/after previews, and only that pilot's controller drives it. Each Dogfight rule shows a one-line summary in the lobby. Click the selected rule again, press L3, or press I for the full description.
+
 ## v41 · Four pilots, arenas, Comeback and per-pilot setup
 
 2026-12-18
@@ -10,11 +20,7 @@ Local play now takes two to four pilots. The lobby shows a card for each pilot w
 
 Dogfight arenas now have cover. Each round rotates through four mirrored layouts: Canyon lanes, with long walls, slots and girders between lanes; Skyway grid, with city blocks, streets and skyways; Gate circuit, with a square of gates around a bunker cross under an overhead frame and a rotor; and Spire forest, with thin spires and girders around an open duel circle. Cover blocks flight, guns, missiles and locks, and both run-in lanes stay clear. A new Comeback rule is best of 3, 5 or 7, and the pilot who loses a round drafts an upgrade. A knockout now plays out in slow motion. The downed pilot's half turns red and names who shot them down and with what. The round card shows the score with pips, hull left, damage dealt, gun and missile hits, upgrades, the next arena and who drafts next.
 
-The quick turn is now a smooth, watched maneuver: a half Cuban eight. The jet pitches up past inverted, bleeding speed until it hangs over the top, then rolls upright on the dive back and eases level at the altitude it started from, picking its speed back up. Every rotation and the airspeed ease in and out. The camera stops chasing, glides to a stop beside the path and watches the jet go up and over, then turns to follow it as it rolls past and settles back into the chase on the new heading. The whole path is planned before it starts. Near a ceiling, structure or rotor it loops downward instead, and with no room either way it falls back to the flat turn. The cooldown now runs from the end of the maneuver (3 seconds), so it can't be chained. Manual steer has no quick turn: those pilots loop and roll themselves.
-
-Dogfights last longer. A new PvP damage tuning value (50%) scales every gun and missile hit between pilots, so a sustained, on-target gun kill now takes roughly 3.5 to 7.5 seconds instead of 1.7 to 3. Each arena also has eight supply pads, hull, ammo, fuel and gear in mirrored pairs, placed in the open. Bomb one to raid it. Pads are shared by every pilot and recharge 30 seconds after use.
-
-When a pilot drafts in Comeback or Arms race, they get the same upgrade bay as a solo run, with the jet, stat tabs and before/after previews, and only that pilot's controller drives it. Each Dogfight rule shows a one-line summary in the lobby. Click the selected rule again, press L3, or press I for the full description.
+The quick turn is now a slower half loop with a half roll. The jet pitches through 180 degrees, is inverted over the top, and rolls upright on the reverse heading. It checks the loop's path first. Near a ceiling, structure or rotor it loops downward instead, and with no room either way it falls back to the flat turn.
 
 In the lobby, Y (F on the keyboard) flips a pilot's card from the 3D model to a spec sheet, and the kit line opens up into full armament details. Each pilot has their own HUD colors, with Primary, Secondary and Highlights chosen on that seat's HUD page, and their own controller layout. Change it from the Controls row on their card or in Settings > Controls under Pad P1 to Pad P4. P2 to P4 follow P1 until changed.
 
